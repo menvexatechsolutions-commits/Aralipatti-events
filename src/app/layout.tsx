@@ -16,10 +16,27 @@ const tamil = Noto_Sans_Tamil({
   display: "swap",
 });
 
+// A link pasted into WhatsApp shows this card. It is the first thing a
+// relative outside the village sees of the invitation, so it says what the
+// event is and when, not just a domain name.
+const TITLE = "அரளிப்பட்டி பொங்கல் விழா 2027";
+const DESC =
+  "15 & 16 ஜனவரி 2027 — கோலப் போட்டி, குழந்தைகள் போட்டிகள், விளையாட்டுகள். " +
+  "வெற்றியாளர் பட்டியல் இங்கே. · Aralipatti Pongal 2027, 15 & 16 January. Winner list here.";
+
 export const metadata: Metadata = {
-  title: "அரளிப்பட்டி பொங்கல் 2027",
-  description:
-    "Aralipatti Pongal 2027 — competition results, rangoli judging and the public winner list.",
+  title: TITLE,
+  description: DESC,
+  openGraph: {
+    title: TITLE,
+    description: DESC,
+    type: "website",
+    locale: "ta_IN",
+    alternateLocale: "en_IN",
+  },
+  // The results page must not be cached or indexed stale by a crawler;
+  // and nothing behind sign-in should be indexed at all.
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

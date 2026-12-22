@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { AppShell, Card, KolamRule, LanguageToggle } from "@/components/ui";
+import { useLang } from "@/i18n/LanguageProvider";
+
+/** Both halves are "tamil\u0000english". `when` may be empty. */
+export type ProgrammeLine = { when: string; what: string };
+
+export type InviteSettings = {
+  eyebrowTa?: string;
+  eyebrowEn?: string;
+  welcomeTa?: string;
+  welcomeEn?: string;
+  headingTa?: string;
+  headingEn?: string;
+  giftTa?: string;
+  giftEn?: string;
+  closingTa?: string;
+  closingEn?: string;
+  organiser?: string;
+  contact?: string;
+};
+
+function pick(pair: string, en: boolean) {
+  const [ta, eng] = pair.split("\u0000");
+  return en ? eng || ta : ta || eng;
+}
+
+export default function Invitation({
+  lines,
+  settings,
+}: {
+  lines: ProgrammeLine[];
+  settings: InviteSettings;
+}) {
+  const { t, lang } = useLang();
+  const en = lang === "en";
+
+  const pickS = (eng?: string, ta?: string) => (en ? eng || ta : ta || eng) ?? "";
+  const eyebrow = pickS(settings.eyebrowEn, settings.eyebrowTa) || t.invite.eyebrow;
+  const welcome = pickS(settings.welcomeEn, settings.welcomeTa);
+  const heading = pickS(settings.headingEn, settings.headingTa) || t.invite.programme;
+  const gift = pickS(settings.giftEn, settings.giftTa);
+  const closing = pickS(settings.closingEn, settings.closingTa);
+
+  return (
+    <AppShell>
+      <header className="shrink-0 bg-maroon-deep px-5 pb-[22px] pt-4 text-center text-[#FFF3DF]">
+        <div className="flex justify-end">
+          <LanguageToggle onDark />
+        </div>
+
+        <KolamRule className="mx-auto mt-0.5 block" stroke="#E7B65C" />
+
+        <p className="mt-2.5 text-[11.5px] uppercase tracking-[2px] text-[#E7B65C]">
+          {eyebrow}
+        </p>
+        <p className="mt-[7px] text-[15px] font-semibold text-[#F6D7A8]">{t.app.place}</p>
+        <h1 className="mt-0.5 text-[36px] font-bold leading-[1.15] tracking-[-0.5px]">
+          {t.app.name}
+        </h1>
+        <p className="mt-2 inline-block rounded-full border border-[#C4786F] px-4 py-1.5 text-[13px] font-semibold">
+          {t.app.dates}
+        </p>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-3.5 pt-4">
+        {welcome ? (
+          <p className="text-center text-[13px] leading-[1.75] text-[#3D2F27]">{welcome}</p>
+        ) : null}
+
+        <h2 className="mb-[9px] mt-[18px] text-[13px] font-bold tracking-[0.3px]">
+          {heading}
+        </h2>
+
+        <div className="rounded-card border border-line bg-white px-3.5 py-0.5">
+          {lines.length === 0 ? (
+            <p className="py-3 text-[12.5px] text-muted">{t.invite.timesLater}</p>
+          ) : (
+            lines.map((line, i) => (
+              <div
+                key={i}
+                className={`flex gap-[11px] py-[11px] ${
+                  i === lines.length - 1 ? "" : "border-b border-[#F3E9D8]"
+                }`}
+              >
+                {pick(line.when, en) ? (
+                  <span className="w-[74px] flex-none text-[11px] font-bold leading-[1.5] text-maroon">
+                    {pick(line.when, en)}
+                  </span>
+                ) : null}
+                <span className="text-[12.5px] leading-[1.5]">{pick(line.what, en)}</span>
+              </div>
+            ))
+          )}
+        </div>
+
+        {lines.length > 0 && lines.every((l) => !pick(l.when, en)) ? (
+          <p className="mt-2 text-center text-[11px] text-muted">{t.invite.timesLater}</p>
+        ) : null}
+
+        {gift ? (
+          <Card tone="warm" className="mt-3 flex items-center gap-2 px-3 py-2.5">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="#8E2420"
+              strokeWidth="1.8"
+              aria-hidden="true"
+              className="flex-none"
+            >
+              <rect x="3.5" y="8.5" width="17" height="12" rx="2" />
+              <path d="M3.5 12.5h17M12 8.5V20.5" />
+              <path d="M12 8.5S9.5 3.5 7 5.5s2 3 5 3 7-1 5-3-5 3-5 3" />
+            </svg>
+            <span className="text-[11.5px] leading-[1.5] text-[#5C4A3E]">{gift}</span>
+          </Card>
+        ) : null}
+
+        {closing ? (
+          <p className="mt-3 text-center text-[12.5px] leading-[1.7] text-[#3D2F27]">{closing}</p>
+        ) : null}
+
+        {settings.organiser || settings.contact ? (
+          <p className="mt-3.5 text-center text-[11px] leading-[1.7] text-muted">
+            {settings.organiser ? `${t.invite.organisedBy}: ${settings.organiser}` : null}
+            {settings.organiser && settings.contact ? " · " : null}
+            {settings.contact ? (
+              <>
+                {t.invite.contact}:{" "}
+                <a href={`tel:${settings.contact}`} className="font-semibold text-maroon">
+                  {settings.contact}
+                </a>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="shrink-0 border-t border-[#EEDFC8] bg-cream px-[18px] pb-[18px] pt-3">
+        <Link
+          href="/results"
+          className="flex h-[52px] items-center justify-center gap-2 rounded-card bg-maroon text-[14.5px] font-bold text-[#FFF3DF]"
+        >
+          <span>{t.invite.cta}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" />
+          </svg>
+        </Link>
+        <p className="mt-2 text-center text-[10.5px] text-muted">{t.invite.ctaSub}</p>
+      </div>
+    </AppShell>
+  );
+}

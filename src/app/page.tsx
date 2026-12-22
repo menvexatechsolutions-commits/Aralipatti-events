@@ -1,32 +1,52 @@
-"use client";
+import {
+  getPublicEvent,
+  getPublicProgramme,
+  getPublicSettings,
+} from "@/lib/db/public";
+import Invitation from "./Invitation";
+import { programmeFromCompetitions, savedLines, str } from "@/lib/invite";
+import type { ProgrammeLine } from "./Invitation";
 
-import { AppShell, Card, KolamRule, LanguageToggle, ScreenBody } from "@/components/ui";
-import { useLang } from "@/i18n/LanguageProvider";
+// The invitation is the link shared on WhatsApp, so it must show what is
+// true now — a line the admin edits this morning belongs on it this
+// morning.
+export const revalidate = 60;
 
-export default function HomePage() {
-  const { t } = useLang();
+export default async function HomePage() {
+  const event = await getPublicEvent();
+  if (!event) return <Invitation lines={[]} settings={{}} />;
+
+  const [{ categories, competitions }, settings] = await Promise.all([
+    getPublicProgramme(event.id),
+    getPublicSettings(),
+  ]);
+
+  const written = savedLines(settings.invite_lines);
+
+  const lines: ProgrammeLine[] = written.length
+    ? written.map((l) => ({
+        when: l.whenTa + "\u0000" + l.whenEn,
+        what: l.whatTa + "\u0000" + l.whatEn,
+      }))
+    : programmeFromCompetitions(competitions, categories);
 
   return (
-    <AppShell>
-      <header className="shrink-0 bg-maroon-deep px-5 pb-6 pt-4 text-center text-[#FFF3DF]">
-        <div className="flex justify-end">
-          <LanguageToggle onDark />
-        </div>
-        <KolamRule className="mx-auto mt-1 block" stroke="#E7B65C" />
-        <p className="mt-3 text-[15px] font-semibold text-[#F6D7A8]">{t.app.place}</p>
-        <h1 className="mt-1 text-[32px] font-bold leading-tight tracking-tight">{t.app.name}</h1>
-        <p className="mt-2 inline-block rounded-full border border-[#C4786F] px-4 py-1.5 text-[13px] font-semibold">
-          {t.app.dates}
-        </p>
-      </header>
-
-      <ScreenBody>
-        <Card tone="warm">
-          <h2 className="text-[14.5px] font-bold">{t.shell.building}</h2>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-[#4A3B32]">{t.shell.buildingBody}</p>
-        </Card>
-
-      </ScreenBody>
-    </AppShell>
+    <Invitation
+      lines={lines}
+      settings={{
+        eyebrowTa: str(settings.invite_eyebrow_ta),
+        eyebrowEn: str(settings.invite_eyebrow_en),
+        welcomeTa: str(settings.invite_welcome_ta),
+        welcomeEn: str(settings.invite_welcome_en),
+        headingTa: str(settings.invite_heading_ta),
+        headingEn: str(settings.invite_heading_en),
+        giftTa: str(settings.invite_gift_ta),
+        giftEn: str(settings.invite_gift_en),
+        closingTa: str(settings.invite_closing_ta),
+        closingEn: str(settings.invite_closing_en),
+        organiser: str(settings.invite_organiser),
+        contact: str(settings.invite_contact),
+      }}
+    />
   );
 }

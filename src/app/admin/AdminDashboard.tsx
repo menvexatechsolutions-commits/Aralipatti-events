@@ -23,6 +23,7 @@ export function AdminDashboard({
     { href: "/admin/people", title: t.admin.people, sub: t.admin.peopleSub, count: counts.people },
     { href: "/admin/houses", title: t.admin.houses, sub: t.admin.housesSub, count: counts.houses },
     { href: "/admin/rangoli", title: t.rangoli.title, sub: t.rangoli.progress, count: counts.teamsDone },
+    { href: "/admin/share", title: t.share.title, sub: t.share.sub, count: null },
   ];
 
   async function signOut() {

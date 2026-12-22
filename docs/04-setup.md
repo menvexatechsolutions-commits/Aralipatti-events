@@ -30,6 +30,9 @@ from the terminal**, not just written:
 | `20261223001000_no_kolam.sql` | applied — a judge may say "no kolam" before any mark; a mark wins (D34, D35) |
 | `006_results_test.sql` | **12 PASS, 0 FAIL** |
 | `007_rangoli_test.sql` | **22 PASS, 0 FAIL** — the average is taken over the teams that marked each house, not over all four |
+| `20261223001100_public.sql` | applied — the averages, judging progress and house search revoked from the public (D12, D32, D36) |
+| `20261223001200_invite_lines.sql` | applied — the invitation's lines and words, the admin's to write (D37) |
+| `008_public_test.sql` | **16 PASS, 0 FAIL** — run as `anon`, the role a stranger with the link gets |
 | Deployed | https://aralipatti-events.vercel.app — health check reaches the database |
 | Admin account | created — Yogeshwaran, role admin. Phone numbers are kept out of these files: the repository is public and they are personal data |
 | PIN storage | `$2a$10$…`, 60 characters, with the digits nowhere in it |

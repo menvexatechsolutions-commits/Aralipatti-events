@@ -347,7 +347,7 @@ rolled back. It proves the average is taken over the teams that marked each hous
 four (65.00, not 43.33), that nothing is readable before the last team submits, that a team cannot
 change its marks afterwards, and that the tie flag appears only once the standings do.
 
-### Phase 5 — Public pages · 7h · 30 Dec
+### Phase 5 — Public pages · 7h · 30 Dec — **done 22 Dec**
 
 Invitation home (dates, programme, gift line, organiser name and phone, button to the winner list).
 Results grouped by category and competition, name and father's name only, places beyond the big
@@ -356,6 +356,17 @@ table. Schedule. QR code generated for the public URL.
 
 **Done means:** open the URL on a phone with no account and find any winner by name in under ten
 seconds. Print the QR and scan it from paper.
+
+**Built differently from the plan in one way:** the programme is not generated from the competition
+table (D37). The admin writes the invitation's lines and can reorder them, with the competition list
+as a one-click starting point and as the fallback for an invitation nobody has edited yet. The page
+is the village's invitation, not a report of the database.
+
+`supabase/tests/008_public_test.sql` — 16 checks, 0 failures, as the `anon` role, run against the
+live database and rolled back. It proves an approved winner is public and one waiting for approval
+is not; that a house's door number, street and mobile number are all refused to the public; that
+the rangoli averages cannot be reached before the admin approves them; and that a stranger can
+neither add, change nor delete a winner, nor rewrite the invitation.
 
 ### Phase 6 — Registrations · 6h · 31 Dec
 
