@@ -101,7 +101,35 @@ leaves nothing behind and can be run as often as you like.
 If any row says FAIL, send it to me before we go further. A constraint that does not bite is worse
 than no constraint, because everything built on top of it assumes it holds.
 
-## 5. Connect the app
+## 5. Load the competitions
+
+SQL Editor → paste [`supabase/seed/001_event.sql`](../supabase/seed/001_event.sql) → Run.
+
+This creates the 2027 event, the 9 categories, **22 competitions**, the 4 judge teams and the
+settings rows. It does not touch houses or participants, and it assigns no organisers — those need
+sign-in accounts, which come in batch 1.3.
+
+**Run it a second time.** Nothing should change and nothing should error. Every insert ends
+`on conflict (id) do nothing`, so once the app is live and you have edited a competition, re-running
+this file can never overwrite your edit.
+
+Then SQL Editor → [`supabase/tests/002_seed_test.sql`](../supabase/tests/002_seed_test.sql) → Run.
+**All 17 rows must say PASS**, and the counts must still read 9 categories / 22 competitions /
+4 judge teams — not doubled.
+
+### Rehearsal houses, optional
+
+[`supabase/seed/002_test_houses.sql`](../supabase/seed/002_test_houses.sql) adds 120 fake houses
+numbered `T001`–`T120` so rangoli judging can be tried before the real street list exists. They are
+deliberately numbered with a T so they can never be mistaken for a real house. Remove them with:
+
+```sql
+delete from houses where house_no like 'T%';
+```
+
+**Do that before the real 120 houses are typed in**, or the judge list will show both.
+
+## 6. Connect the app
 
 Copy `.env.example` to `.env.local` and fill in from Supabase → Project Settings → API:
 
@@ -112,28 +140,30 @@ SUPABASE_SERVICE_ROLE_KEY=<service role key>
 ```
 
 `.env.local` is in `.gitignore`. The service role key bypasses every security rule in batch 1.5 —
-it must never reach the browser and must never be committed.
+it must never reach the browser and must never be committed. The repository is **public**, so this
+is not a theoretical rule: a service role key pushed to a public repo is a full database takeover,
+and scanners find them within minutes.
 
-## 6. GitHub and Vercel
+## 7. Vercel
 
-**Use your existing GitHub account.** There is no reason for a new one: GitHub gives unlimited
-private repositories, and a second account only splits your work in two.
+GitHub is done — the code is at
+[menvexatechsolutions-commits/Aralipatti-events](https://github.com/menvexatechsolutions-commits/Aralipatti-events).
 
-1. Create a repository, e.g. `aralipatti-pongal`, private for now.
-2. Push this folder to it.
-3. Vercel → **Add New Project** → import that repository → sign in to Vercel *with GitHub*.
-4. Add the three environment variables above in Vercel → Settings → Environment Variables.
-5. Deploy.
+1. Vercel → **Add New Project** → sign in *with GitHub*, as the same new account.
+2. Import `Aralipatti-events`.
+3. Add the three environment variables above under Settings → Environment Variables.
+4. Deploy.
 
 Vercel's free Hobby plan is for non-commercial use, which a village festival page is, so there is
-nothing to pay there. Every push to the main branch then deploys automatically.
+nothing to pay there. Every push to `main` then deploys automatically, and the daily keep-alive cron
+in `vercel.json` starts running.
 
-## 7. Tell me when
+## 8. Tell me when
 
 Send me:
 
 - that the migration ran clean,
-- the PASS/FAIL output of the test file,
+- the PASS/FAIL output of **both** test files,
 - and the project URL.
 
-Then batch 1.2, the seed data, goes in.
+Then batch 1.3, sign-in, goes in.

@@ -122,13 +122,25 @@ with the constraints written in rather than assumed.
 *Check:* the migration applies to an empty database in one go, and each constraint above is proved
 by trying to insert a row that breaks it and watching it fail.
 
-**1.2 · Reference data and seed · 1h** — `seed.sql`: the 2027 event; the categories (Under 5 = 1–4,
-Under 10 = 5–9, Under 15 = 10–15, boys and girls separate; Men and Women from 16; Open to all); the
-18 competitions with their places, big prizes and gift settings; 4 judge teams; 120 dummy houses for
-testing.
+**1.2 · Reference data and seed · 1h** — **done 22 Dec.** Three files:
 
-*Check:* runs twice without duplicating anything. Every competition has an organiser and a sensible
-places/big-prizes pair.
+- `supabase/seed/001_event.sql` — the 2027 event; **9 categories** (Under 5 = 1–4, Under 10 = 5–9,
+  Under 15 = 10–15, boys and girls separate; Men and Women from 16; Open to all); **22 competitions**
+  with their places, big prizes and gift settings; 4 judge teams; 5 settings rows.
+- `supabase/seed/002_test_houses.sql` — 120 throwaway houses numbered `T001`–`T120`, for rehearsal
+  only. Deleted with one line before the real street list is typed in.
+- `supabase/tests/002_seed_test.sql` — 17 checks on what the seed produced.
+
+Every insert ends `on conflict (id) do nothing`, so re-running the file never overwrites something the
+admin has since changed in the app. The migration gained two unique constraints
+(`categories_name_unique`, `competitions_name_unique`) so a duplicate cannot be created by hand either.
+
+**Organisers are deliberately not assigned here.** A `profiles` row needs a matching `auth.users`
+account, and accounts arrive in batch 1.3. The admin assigns an organiser per competition from the
+setup screen in Phase 2.
+
+*Check:* run `001_event.sql` twice, then `002_seed_test.sql` — all 17 rows say PASS, and the counts are
+still 9 / 22 / 4 rather than doubled.
 
 **1.3 · Sign-in · 1.5h** — phone number plus PIN. PIN **hashed**, never stored as typed. Session,
 sign-out, and a lockout after repeated wrong PINs.

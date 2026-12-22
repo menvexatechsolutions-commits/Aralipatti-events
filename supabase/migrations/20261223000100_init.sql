@@ -101,7 +101,11 @@ create table categories (
   -- D27: open to all has no age range and no gender split.
   constraint categories_open_shape check (
     kind <> 'open' or (age_min is null and age_max is null and gender = 'mixed')
-  )
+  ),
+
+  -- Makes the seed re-runnable, and stops an admin creating the same
+  -- category twice on a busy morning.
+  constraint categories_name_unique unique (event_id, name_en)
 );
 
 create index categories_event on categories (event_id, sort_order);
@@ -140,7 +144,11 @@ create table competitions (
   constraint competitions_gift_count check (participation_gift_count >= 0),
   constraint competitions_team_format_only_for_teams check (
     type = 'team' or team_format = 'none'
-  )
+  ),
+
+  -- One competition of a given name per category. Re-runnable seed, and no
+  -- accidental duplicate on the admin screen.
+  constraint competitions_name_unique unique (event_id, category_id, name_en)
 );
 
 create index competitions_event on competitions (event_id);
