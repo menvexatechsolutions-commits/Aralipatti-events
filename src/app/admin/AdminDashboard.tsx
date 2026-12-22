@@ -11,12 +11,13 @@ export function AdminDashboard({
   counts,
 }: {
   name: string;
-  counts: { competitions: number; unassigned: number; people: number; houses: number };
+  counts: { competitions: number; unassigned: number; people: number; houses: number; waiting: number };
 }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
 
   const tiles = [
+    { href: "/admin/approvals", title: t.entry.queue, sub: t.entry.waitingApproval, count: counts.waiting },
     { href: "/admin/competitions", title: t.admin.competitions, sub: t.admin.competitionsSub, count: counts.competitions },
     { href: "/admin/people", title: t.admin.people, sub: t.admin.peopleSub, count: counts.people },
     { href: "/admin/houses", title: t.admin.houses, sub: t.admin.housesSub, count: counts.houses },

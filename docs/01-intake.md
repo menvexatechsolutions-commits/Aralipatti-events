@@ -104,6 +104,9 @@ village may take part, young or old.
 | D25 | **The public home page is the invitation itself** — a poster-style page with the dates, the programme and a button to the winner list, so the admin shares one link as the invite to people outside the village. |
 | D26 | **The rangoli tie flag appears only after every team has submitted**, so it cannot leak the standings. |
 | D28 | **Age floor for the adult games: 16.** Anyone aged 16 or over may enter the men's and women's competitions. |
+| D29 | **Judges build the house list as they walk.** Nobody types it in beforehand. A team reaches a house, searches the shared list, and adds it if it is not there — door number where there is one, owner's name, street — then marks it. The list is live and shared, so the next team finds the house already there and only marks it. The admin can still pre-enter houses, but need not. |
+| D30 | **A house is averaged over the teams that marked it**, not only over houses every team reached. A house must not lose because one team ran out of daylight. The screen always shows how many teams marked it, so a 3-of-4 house is never mistaken for a 4-of-4 one. |
+| D31 | **Door numbers are optional.** Some houses have one, some do not. Where there is a number it is what matches two teams' entries; where there is none, the app warns a judge if a similar name is already on the list, but still lets them add it — two houses really can belong to men of the same name. |
 | D27 | **Four categories, not three: Kids, Men, Women and Open to all.** A competition in *open to all* has no age group and no boys/girls split, so the setup screen hides both. Pot breaking is the first one in it. |
 | D19 | **Team formats:** both knockout and league, chosen per game depending on how many teams enter. Decided nearer the event. |
 

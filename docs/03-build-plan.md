@@ -282,16 +282,45 @@ the public cannot; the admin cannot switch themselves off; editing a competition
 audit log; the database still refuses more big prizes than places.
 
 
-### Phase 3 — Winner entry and approval · 10h · 26–27 Dec
+### Phase 3 — Winner entry and approval · 10h · 26–27 Dec — **done 22 Dec**
 
-Organiser home (only their own competitions). Enter winners: rows added up to the cap, name and
-father's name, autocomplete from names already entered this event, draft held in `localStorage`
-until the server confirms. Admin approval queue with approve-all per competition, review, and
-corrections that demand a reason and write to the audit log.
+**Organiser home** shows only their own competitions, each with its state: not started, draft,
+waiting for approval, published.
 
-**Done means:** a result typed on one phone appears in the admin queue on another within seconds,
-and nothing is publicly visible until approved. Time one entry end to end — target is under 20
-seconds.
+**Enter winners** adds rows up to the competition's cap, with name and father's name. Places are
+renumbered when a row is removed, so there is never a hole the database would refuse. Each row is
+labelled big prize or motivational gift according to the competition's own two numbers, so the
+organiser can see which is which while handing them out. The name box autocompletes from names
+already entered this event — not for typing speed, but because the same child entered twice under
+two spellings appears twice in the winner list.
+
+**The draft is kept on the phone** until the server confirms. A phone locking, a browser being
+killed or signal dropping mid-list loses nothing. It is cleared only once the result is saved.
+
+**The approval queue** approves per competition rather than per row: 1st, 2nd and 3rd of one race
+are one decision, and approving them separately invites a list that is half public. The admin can
+also send a result back to the organiser without anything becoming public, and correct a published
+result — which demands a reason, in the form and again in the database.
+
+*Check:* `supabase/tests/006_results_test.sql` — **12 PASS**, run against the live database and
+rolled back, so no winner is left behind:
+
+| | |
+|---|---|
+| an organiser records a winner for their own competition | allowed |
+| ...for a competition that is not theirs | refused |
+| an organiser publishes their own result | refused |
+| a place beyond the cap | refused |
+| the public, before approval | sees nothing |
+| the admin approves | allowed |
+| the public, after approval | sees the winner |
+| the organiser edits a published result | refused |
+| the admin edits a published result with no reason | refused |
+| ...with a reason | allowed, and the audit log keeps the reason and the old name |
+
+Screens were also checked by role on a running server: an organiser opening `/admin/approvals` is
+sent to their own home, and an admin opening `/organiser` is sent to theirs.
+
 
 ### Phase 4 — Rangoli · 12h · 28–29 Dec
 

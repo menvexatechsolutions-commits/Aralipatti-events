@@ -7,7 +7,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { Card, DashedButton, Field, GhostButton, PrimaryButton } from "@/components/ui";
 import { addHouse, removeHouse, updateHouse } from "./actions";
 
-type House = { id: string; house_no: string; owner_name: string; street: string | null; status: string };
+type House = { id: string; house_no: string | null; owner_name: string; street: string | null; status: string };
 
 export function HousesScreen({ houses }: { houses: House[] }) {
   const { t, lang } = useLang();
@@ -24,7 +24,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
   const shown = needle
     ? houses.filter(
         (h) =>
-          h.house_no.toLowerCase().includes(needle) ||
+          (h.house_no ?? "").toLowerCase().includes(needle) ||
           h.owner_name.toLowerCase().includes(needle) ||
           (h.street ?? "").toLowerCase().includes(needle),
       )
@@ -38,7 +38,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
   }
 
   function startEdit(house: House) {
-    setForm({ house_no: house.house_no, owner_name: house.owner_name, street: house.street ?? "" });
+    setForm({ house_no: house.house_no ?? "", owner_name: house.owner_name, street: house.street ?? "" });
     setAdding(false);
     setEditing(house.id);
     setError(null);
@@ -80,7 +80,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
         <Card className="mb-3">
           <Field
             id="hno"
-            label={lang === "ta" ? "வீட்டு எண்" : "House number"}
+            label={lang === "ta" ? "வீட்டு எண் (இருந்தால்)" : "House number (if it has one)"}
             value={form.house_no}
             onChange={(e) => setForm({ ...form, house_no: e.target.value })}
           />
@@ -112,7 +112,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
               {t.admin.cancel}
             </GhostButton>
             <div className="flex-1">
-              <PrimaryButton onClick={save} disabled={busy || !form.house_no.trim() || !form.owner_name.trim()}>
+              <PrimaryButton onClick={save} disabled={busy || !form.owner_name.trim()}>
                 {busy ? t.admin.saving : t.admin.save}
               </PrimaryButton>
             </div>
@@ -140,7 +140,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[14px] font-bold">
-                  {house.house_no} · {house.owner_name}
+                  {house.house_no ? `${house.house_no} · ` : ""}{house.owner_name}
                 </p>
                 {house.street ? <p className="mt-0.5 text-[11.5px] text-muted">{house.street}</p> : null}
               </div>

@@ -10,9 +10,11 @@ export async function addHouse(input: { house_no: string; owner_name: string; st
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
 
-  const house_no = input.house_no.trim();
+  // D31: the door number is optional, because not every house has one.
+  // The owner's name is not: without it nobody can tell which house this is.
+  const house_no = input.house_no.trim() || null;
   const owner_name = input.owner_name.trim();
-  if (!house_no || !owner_name) return { error: "A house number and an owner's name are both needed." };
+  if (!owner_name) return { error: "An owner's name is needed." };
 
   const eventId = await getActiveEventId();
   if (!eventId) return { error: "No active event." };
@@ -42,7 +44,7 @@ export async function updateHouse(input: { id: string; house_no: string; owner_n
   const { error } = await supabase
     .from("houses")
     .update({
-      house_no: input.house_no.trim(),
+      house_no: input.house_no.trim() || null,
       owner_name: input.owner_name.trim(),
       street: input.street.trim() || null,
     })
