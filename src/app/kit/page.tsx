@@ -57,8 +57,8 @@ export default function KitPage() {
 
         <Card>
           <CardTitle>{t.nav.rangoli}</CardTitle>
-          <p className="mb-2 mt-3 text-[11.5px] text-muted">46 / 120</p>
-          <ProgressBar value={46} max={120} />
+          <p className="mb-2 mt-3 text-[11.5px] text-muted">46 / 58</p>
+          <ProgressBar value={46} max={58} />
           <div className="mt-5">
             <Stepper value={mark} onChange={setMark} size="lg" min={0} max={100} />
           </div>

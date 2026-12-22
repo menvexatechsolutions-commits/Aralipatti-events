@@ -143,15 +143,15 @@ Then SQL Editor → [`supabase/tests/002_seed_test.sql`](../supabase/tests/002_s
 
 ### Rehearsal houses, optional
 
-[`supabase/seed/002_test_houses.sql`](../supabase/seed/002_test_houses.sql) adds 120 fake houses
-numbered `T001`–`T120` so rangoli judging can be tried before the real street list exists. They are
+[`supabase/seed/002_test_houses.sql`](../supabase/seed/002_test_houses.sql) adds a set of fake houses
+numbered from `T001` so rangoli judging can be tried before the real street list exists. They are
 deliberately numbered with a T so they can never be mistaken for a real house. Remove them with:
 
 ```sql
 delete from houses where house_no like 'T%';
 ```
 
-**Do that before the real 120 houses are typed in**, or the judge list will show both.
+**Do that before the real house list is typed in**, or the judge list will show both.
 
 ## 5b. Sign-in
 

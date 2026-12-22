@@ -127,7 +127,7 @@ by trying to insert a row that breaks it and watching it fail.
 - `supabase/seed/001_event.sql` — the 2027 event; **9 categories** (Under 5 = 1–4, Under 10 = 5–9,
   Under 15 = 10–15, boys and girls separate; Men and Women from 16; Open to all); **22 competitions**
   with their places, big prizes and gift settings; 4 judge teams; 5 settings rows.
-- `supabase/seed/002_test_houses.sql` — 120 throwaway houses numbered `T001`–`T120`, for rehearsal
+- `supabase/seed/002_test_houses.sql` — throwaway houses numbered `T001` upwards, for rehearsal
   only. Deleted with one line before the real street list is typed in.
 - `supabase/tests/002_seed_test.sql` — 17 checks on what the seed produced.
 
@@ -249,14 +249,38 @@ All six checks pass, on the deployed Vercel URL and not only on your machine. No
 is worth starting until the Team A / Team B test comes back empty, because every screen after this
 assumes the database is telling the truth about who may see what.
 
-### Phase 2 — Admin setup screens · 6h · 25 Dec
+### Phase 2 — Admin setup screens · 6h · 25 Dec — **done 22 Dec**
 
-Competition list and the create/edit form: group, age, boys/girls, kind, **places**, **big prizes**
-(never above places), **participation gift**, organiser, time, venue. People and roles: add an
-admin, organiser or judge team by phone, set a PIN.
+Four screens, all admin-only and all checked twice: the middleware keeps the wrong role out, and
+each page checks again itself.
 
-**Done means:** you can create the real 18 competitions and assign real organisers, and the summary
-line under the steppers reads correctly for 5/3 and for 5/5.
+- **Dashboard** — counts taken from the database, including how many competitions still have no
+  organiser. No number is hardcoded anywhere, the house count least of all: it is whatever has been
+  entered.
+- **Competitions** — list grouped by category with a filter, and a form carrying group, age group,
+  boys/girls, kind, places, big prizes, participation gift, organiser and venue. Lowering places
+  pulls big prizes down with it rather than leaving an invalid pair for the database to reject. The
+  age groups come from the database, so a fourth one added later appears without a code change.
+- **People** — add an organiser, judge or admin; switch an account off; reset a PIN. The PIN is
+  shown once, on screen, because after that only a bcrypt hash exists.
+- **Houses** — add, edit, remove, search. Adding keeps the street between entries, because this is
+  typed in one sitting street by street and reopening the form each time is the difference between
+  an hour and an afternoon. A house with marks against it cannot be removed.
+
+**A gap found and closed while testing.** Switching an account off stopped our own sign-in route,
+but Supabase Auth knows nothing about `profiles.is_active`, so its token endpoint still issued a
+valid token — and the key that endpoint needs is in every browser bundle. Several read policies also
+said `using (true)` for any signed-in person, so a switched-off organiser kept access to children's
+ages, phone numbers and street addresses. Both halves are fixed: `20261223000500_active.sql` makes
+those reads require an active profile, and switching an account off now bans the auth account too.
+
+*Check (run 22 Dec against the live database):* every screen renders as admin, the dashboard shows
+22 competitions / 22 unassigned / 1 person / 0 houses; creating an organiser returns a PIN that
+works; a duplicate number is refused; a judge with no team is refused; a switched-off account cannot
+sign in, cannot get a token, and a token taken before being switched off can no longer read anything
+the public cannot; the admin cannot switch themselves off; editing a competition is written to the
+audit log; the database still refuses more big prizes than places.
+
 
 ### Phase 3 — Winner entry and approval · 10h · 26–27 Dec
 
@@ -277,7 +301,7 @@ action, save as you go. Finish-and-submit, deliberate and final per team. Averag
 submit, ranking, tie flag **only after everyone has submitted**, admin tie resolution, per-team
 breakdown released on approval.
 
-**Done means:** four phones, 120 seeded houses, marks entered by all four; no team can see another's
+**Done means:** four phones, a seeded house list, marks entered by all four; no team can see another's
 marks at any point; the averages match a hand calculation on paper for at least five houses; houses
 marked did-not-enter are absent from every average and counted separately.
 
@@ -343,7 +367,7 @@ The first item is not optional and is not developer work.
 
 ### 1. Enter the real data · someone with a laptop, 4–6 hours
 
-The 120 rangoli houses have to be typed in: house number, owner name, street. So do the real
+Every house in the village has to be typed in: house number, owner name, street. Nobody knows the count until it is done — D21 guesses 100 to 150 — so leave room for more than you expect. So do the real
 competitions, the real organisers and the real judge teams. **This is not in the 65 hours** — it is
 data entry, and it is the single most common reason a system like this is not ready on the morning.
 Start it the moment Phase 2 is done, around 26 December, and do not leave it to the week of Pongal.

@@ -1,5 +1,8 @@
 -- =====================================================================
--- TEST DATA ONLY — 120 throwaway houses for rehearsing rangoli judging.
+-- TEST DATA ONLY — throwaway houses for rehearsing rangoli judging.
+--
+-- The number here is arbitrary. The real village list is whatever gets typed
+-- in: no screen, query or test may assume a fixed count.
 --
 -- Every house number starts with T, so test rows can never be confused
 -- with the real street list typed in before the event.
@@ -14,5 +17,5 @@ select
   'T' || lpad(n::text, 3, '0'),
   'Test owner ' || n,
   (array['வடக்குத் தெரு', 'மேலத் தெரு', 'தெற்குத் தெரு', 'கிழக்குத் தெரு'])[1 + (n % 4)]
-from generate_series(1, 120) as n
+from generate_series(1, 60) as n
 on conflict (event_id, house_no) do nothing;
