@@ -88,10 +88,12 @@ export async function getPeople(): Promise<PersonRow[]> {
   return (data ?? []) as PersonRow[];
 }
 
-export async function getJudgeTeams(): Promise<{ id: string; name: string }[]> {
+export async function getJudgeTeams(): Promise<
+  { id: string; name: string; submitted_at: string | null }[]
+> {
   const supabase = await supabaseSSR();
   if (!supabase) return [];
-  const { data } = await supabase.from("judge_teams").select("id, name").order("name");
+  const { data } = await supabase.from("judge_teams").select("id, name, submitted_at").order("name");
   return data ?? [];
 }
 

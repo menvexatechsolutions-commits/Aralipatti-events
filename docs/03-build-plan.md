@@ -322,7 +322,7 @@ Screens were also checked by role on a running server: an organiser opening `/ad
 sent to their own home, and an admin opening `/organiser` is sent to theirs.
 
 
-### Phase 4 — Rangoli · 12h · 28–29 Dec
+### Phase 4 — Rangoli · 12h · 28–29 Dec — **done 22 Dec**
 
 The long pole. House list with search by number or street and marked / not-marked / did-not-enter
 states. Scoring screen: empty by default, big ±, quick-set values, **did not enter** as its own
@@ -336,6 +336,16 @@ marked did-not-enter are absent from every average and counted separately.
 
 **This phase carries the most value in the project — it is the sit-down calculation meeting
 disappearing. Do not compress it.**
+
+**Built differently from the plan in one way, because of D29:** the house list is not seeded.
+Judges build it as they walk, with the mobile number and the name as the two controls (D33), so
+the 4–6 hours of typing the list beforehand is now optional rather than required. Admin may still
+pre-enter houses, and the screen for it still works.
+
+`supabase/tests/007_rangoli_test.sql` — 22 checks, 0 failures, run against the live database and
+rolled back. It proves the average is taken over the teams that marked each house and not over all
+four (65.00, not 43.33), that nothing is readable before the last team submits, that a team cannot
+change its marks afterwards, and that the tie flag appears only once the standings do.
 
 ### Phase 5 — Public pages · 7h · 30 Dec
 

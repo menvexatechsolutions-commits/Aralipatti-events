@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCompetitions, getPeople, countHouses } from "@/lib/db/competitions";
 import { getPendingResults } from "@/lib/db/results";
+import { getJudgeTeams } from "@/lib/db/competitions";
 import { AdminDashboard } from "./AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -11,11 +12,12 @@ export default async function Page() {
   if (!user) redirect("/login");
   if (user.role !== "admin") redirect("/login");
 
-  const [competitions, people, houses, pending] = await Promise.all([
+  const [competitions, people, houses, pending, teams] = await Promise.all([
     getCompetitions(),
     getPeople(),
     countHouses(),
     getPendingResults(),
+    getJudgeTeams(),
   ]);
 
   // One competition can have several rows waiting; what the admin cares
@@ -30,6 +32,7 @@ export default async function Page() {
         unassigned: competitions.filter((c) => !c.organiser_id).length,
         people: people.length,
         houses,                       // whatever has been entered, never a fixed number
+        teamsDone: teams.filter((tm) => tm.submitted_at).length,
         waiting,
       }}
     />

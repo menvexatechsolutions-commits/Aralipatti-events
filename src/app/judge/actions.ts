@@ -1,0 +1,158 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireRoleOrThrow } from "@/lib/auth/guard";
+import { supabaseSSR } from "@/lib/supabase/server";
+import { getActiveEventId } from "@/lib/db/competitions";
+
+export type Match = {
+  id: string;
+  house_no: string | null;
+  owner_name: string;
+  street: string | null;
+  why: "phone" | "house_no" | "name";
+  certainty: "exact" | "similar";
+};
+
+/**
+ * The two controls, run before a judge adds a house: the mobile number,
+ * and the name.
+ *
+ * The number settles it when it is there. The name is the second control,
+ * for the moment somebody mistypes a digit — 9876500011 and 9876500012 are
+ * different numbers, so the number alone would cheerfully create the same
+ * Murugan twice, and the average would then be taken over a house only one
+ * team ever judged.
+ */
+export async function findHouse(phone: string, name: string, houseNo: string): Promise<Match[]> {
+  await requireRoleOrThrow("judge", "admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return [];
+
+  const eventId = await getActiveEventId();
+  if (!eventId) return [];
+
+  const { data } = await supabase.rpc("find_similar_houses", {
+    p_event_id: eventId,
+    p_phone: phone.replace(/\D/g, "") || null,
+    p_name: name.trim() || null,
+    p_house_no: houseNo.trim() || null,
+  });
+
+  return (data ?? []) as Match[];
+}
+
+export async function addHouse(input: {
+  phone: string;
+  name: string;
+  houseNo: string;
+  street: string;
+}): Promise<{ id: string } | { error: string }> {
+  await requireRoleOrThrow("judge", "admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const eventId = await getActiveEventId();
+  if (!eventId) return { error: "No active event." };
+
+  const phone = input.phone.replace(/\D/g, "") || null;
+  const name = input.name.trim();
+  if (!name) return { error: "An owner's name is needed." };
+  if (phone && !/^[6-9][0-9]{9}$/.test(phone)) {
+    return { error: "That does not look like a 10-digit mobile number." };
+  }
+
+  const { data, error } = await supabase
+    .from("houses")
+    .insert({
+      event_id: eventId,
+      owner_name: name,
+      house_no: input.houseNo.trim() || null,
+      street: input.street.trim() || null,
+      owner_phone: phone,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    if (error.code === "23505") return { error: "Another team has just added this house. Search for it." };
+    return { error: error.message };
+  }
+
+  revalidatePath("/judge");
+  return { id: data.id };
+}
+
+/**
+ * Saves this team's mark for one house.
+ *
+ * `mark` null means no kolam here (D22) — recorded as a deliberate
+ * "did not enter" rather than a zero, because a zero would drag an
+ * average down as if the house had made a bad kolam.
+ */
+export async function saveMark(houseId: string, mark: number | null): Promise<{ ok: true } | { error: string }> {
+  const user = await requireRoleOrThrow("judge");
+  if (!user.judgeTeamId) return { error: "You are not in a judge team." };
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  if (mark === null) {
+    // A policy allows this only while no team has marked the house, so a
+    // refusal here means somebody has already given it a mark. RLS blocks
+    // a write silently rather than raising, so count the rows to find out.
+    const { error, count } = await supabase
+      .from("houses")
+      .update({ status: "did_not_enter" }, { count: "exact" })
+      .eq("id", houseId);
+
+    if (error) return { error: error.message };
+    if (!count) {
+      return { error: "Another team has already marked this house, so only the admin can change it." };
+    }
+    revalidatePath("/judge");
+    return { ok: true };
+  }
+
+  if (!Number.isInteger(mark) || mark < 0 || mark > 100) return { error: "A mark is 0 to 100." };
+
+  // One row per team per house, so arriving twice at the same house
+  // corrects the mark instead of adding a second one.
+  const { error } = await supabase
+    .from("rangoli_scores")
+    .upsert(
+      { house_id: houseId, judge_team_id: user.judgeTeamId, mark },
+      { onConflict: "house_id,judge_team_id" },
+    );
+
+  if (error) {
+    if (/locked|submitted/i.test(error.message)) {
+      return { error: "Your team has already sent its marks, so they cannot be changed." };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/judge");
+  return { ok: true };
+}
+
+/** Finish and send. One way only: after this the team's marks are fixed. */
+export async function submitTeam(): Promise<{ ok: true } | { error: string }> {
+  const user = await requireRoleOrThrow("judge");
+  if (!user.judgeTeamId) return { error: "You are not in a judge team." };
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { error } = await supabase
+    .from("judge_teams")
+    .update({ submitted_at: new Date().toISOString() })
+    .eq("id", user.judgeTeamId)
+    .is("submitted_at", null);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/judge");
+  revalidatePath("/admin");
+  return { ok: true };
+}

@@ -22,6 +22,14 @@ from the terminal**, not just written:
 | `004_rls_test.sql` | **21 PASS, 0 FAIL**, plus the HTTP gate test with real tokens |
 | `20261223000400_audit.sql` | applied |
 | `005_audit_test.sql` | **13 PASS, 0 FAIL** |
+| `20261223000500_active.sql` | applied — a switched-off account can no longer read with a token taken while it was on |
+| `20261223000600_houses_by_judges.sql` | applied — judges may add houses, door number optional (D29, D31) |
+| `20261223000700_house_phone.sql` | applied — `owner_phone`, unique per event, **revoked from `anon`** (D32) |
+| `20261223000800_house_match.sql` | applied — `find_similar_houses`, trigram matching (D33) |
+| `20261223000900_rangoli_results.sql` | applied — `rangoli_progress`, `rangoli_standings`, `rangoli_ties` (D26, D30, D36) |
+| `20261223001000_no_kolam.sql` | applied — a judge may say "no kolam" before any mark; a mark wins (D34, D35) |
+| `006_results_test.sql` | **12 PASS, 0 FAIL** |
+| `007_rangoli_test.sql` | **22 PASS, 0 FAIL** — the average is taken over the teams that marked each house, not over all four |
 | Deployed | https://aralipatti-events.vercel.app — health check reaches the database |
 | Admin account | created — Yogeshwaran, role admin. Phone numbers are kept out of these files: the repository is public and they are personal data |
 | PIN storage | `$2a$10$…`, 60 characters, with the digits nowhere in it |
