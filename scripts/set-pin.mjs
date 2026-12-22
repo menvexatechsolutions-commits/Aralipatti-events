@@ -9,6 +9,17 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
+/**
+ * Supabase still enforces six characters on a password, so a four-digit
+ * PIN is padded before it reaches Supabase — the same padding the app
+ * uses in src/lib/auth/phone.ts. The prefix is fixed and public; it adds
+ * no secrecy and is not meant to. Six-digit PINs pass through unchanged,
+ * so the ones already issued keep working.
+ */
+function pinToPassword(pin) {
+  return pin.length >= 6 ? pin : `pin-${pin}`;
+}
+
 for (const line of readFileSync(".env.local", "utf8").split("\n")) {
   const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
@@ -24,7 +35,7 @@ if (!url || !key) die("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KE
 const phone = String(arg("phone") ?? "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
 const pin = arg("pin");
 if (!/^[6-9][0-9]{9}$/.test(phone)) die("--phone must be a 10-digit Indian mobile number.");
-if (!/^[0-9]{6}$/.test(pin ?? "")) die("--pin must be exactly 6 digits.");
+if (!/^[0-9]{4,6}$/.test(pin ?? "")) die("--pin must be 4 digits (6 is still accepted for PINs already issued).");
 
 const supabase = createClient(url, key, { auth: { persistSession: false } });
 
@@ -34,7 +45,7 @@ if (listError) die(`Could not read the accounts: ${listError.message}`);
 const user = (list.users ?? []).find((u) => u.email === `${phone}@aralipatti.local`);
 if (!user) die(`No account for ${phone}.`);
 
-const { error } = await supabase.auth.admin.updateUserById(user.id, { password: pin });
+const { error } = await supabase.auth.admin.updateUserById(user.id, { password: pinToPassword(pin) });
 if (error) die(`Could not change the PIN: ${error.message}`);
 
 // A new PIN means a fresh start, lockout included.

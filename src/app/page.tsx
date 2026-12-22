@@ -5,6 +5,7 @@ import {
 } from "@/lib/db/public";
 import Invitation from "./Invitation";
 import { programmeFromCompetitions, savedLines, str } from "@/lib/invite";
+import { getPublicDonors } from "@/lib/db/donations";
 import type { ProgrammeLine } from "./Invitation";
 
 // The invitation is the link shared on WhatsApp, so it must show what is
@@ -16,9 +17,10 @@ export default async function HomePage() {
   const event = await getPublicEvent();
   if (!event) return <Invitation lines={[]} settings={{}} />;
 
-  const [{ categories, competitions }, settings] = await Promise.all([
+  const [{ categories, competitions }, settings, donors] = await Promise.all([
     getPublicProgramme(event.id),
     getPublicSettings(),
+    getPublicDonors(),
   ]);
 
   const written = savedLines(settings.invite_lines);
@@ -33,6 +35,7 @@ export default async function HomePage() {
   return (
     <Invitation
       lines={lines}
+      donors={donors}
       settings={{
         eyebrowTa: str(settings.invite_eyebrow_ta),
         eyebrowEn: str(settings.invite_eyebrow_en),

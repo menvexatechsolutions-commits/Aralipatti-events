@@ -29,11 +29,34 @@ export function phoneToEmail(phone: string): string {
 }
 
 /**
- * Supabase enforces a 6-character minimum on passwords, so the PIN is six
- * digits, not four. Digits only, so the numeric keypad is all anyone needs.
+ * Four digits. Digits only, so the numeric keypad is all anyone needs.
+ *
+ * Six was never a security decision — it was Supabase's minimum password
+ * length leaking into what a person has to remember. An organiser standing
+ * in a field with wet hands types four digits noticeably faster, and the
+ * lockout is what actually stops guessing: five wrong tries locks the
+ * account for fifteen minutes, which is 480 attempts a day against 10,000
+ * combinations.
+ *
+ * Six-digit PINs already issued keep working, so nobody is locked out by
+ * this change.
  */
 export function isValidPin(pin: string): boolean {
-  return /^[0-9]{6}$/.test(pin ?? "");
+  return /^[0-9]{4,6}$/.test(pin ?? "");
 }
 
-export const PIN_LENGTH = 6;
+/** What a PIN the app issues looks like. */
+export const PIN_LENGTH = 4;
+
+/**
+ * Supabase still enforces six characters on a password, so the PIN is
+ * padded before it ever reaches Supabase — never before it is shown to a
+ * person. The prefix is fixed and public; it adds no secrecy and is not
+ * meant to. It exists so a four-digit PIN can be stored at all.
+ *
+ * Padding only applies to PINs shorter than six, so the six-digit PINs
+ * already issued are passed through unchanged and keep working.
+ */
+export function pinToPassword(pin: string): string {
+  return pin.length >= 6 ? pin : `pin-${pin}`;
+}

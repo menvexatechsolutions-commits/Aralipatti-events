@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseSSR, supabaseService } from "@/lib/supabase/server";
-import { normalisePhone, phoneToEmail, isValidPin } from "@/lib/auth/phone";
+import { normalisePhone, phoneToEmail, isValidPin, pinToPassword } from "@/lib/auth/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   //    auth.users; we never see or store the digits.
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email: phoneToEmail(phone),
-    password: pin,
+    password: pinToPassword(pin),
   });
 
   if (signInError) {

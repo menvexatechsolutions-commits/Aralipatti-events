@@ -33,8 +33,8 @@ export async function GET(request: Request) {
   };
 
   const header = lang === "en"
-    ? ["Category", "Competition", "Place", "Name", "Father's name", "Prize"]
-    : ["பிரிவு", "போட்டி", "இடம்", "பெயர்", "தந்தை பெயர்", "பரிசு"];
+    ? ["Category", "Competition", "Place", "Name", "Father's name", "Team", "Prize"]
+    : ["பிரிவு", "போட்டி", "இடம்", "பெயர்", "தந்தை பெயர்", "அணி", "பரிசு"];
 
   const lines = [
     header.join(","),
@@ -45,6 +45,7 @@ export async function GET(request: Request) {
         r.position,
         esc(r.name),
         esc(r.father),
+        esc(r.team),
         esc(r.big ? (lang === "en" ? "Prize" : "பரிசு") : (lang === "en" ? "Gift" : "ஊக்கப் பரிசு")),
       ].join(","),
     ),

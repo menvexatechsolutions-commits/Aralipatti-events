@@ -22,17 +22,34 @@ export type InviteSettings = {
   contact?: string;
 };
 
+/** Paise to rupees, grouped the Indian way: 1,00,000 not 100,000. */
+function rupees(paise: number): string {
+  const whole = Math.floor(paise / 100);
+  const frac = paise % 100;
+  const grouped = whole.toLocaleString("en-IN");
+  return frac === 0 ? grouped : `${grouped}.${String(frac).padStart(2, "0")}`;
+}
+
 function pick(pair: string, en: boolean) {
   const [ta, eng] = pair.split("\u0000");
   return en ? eng || ta : ta || eng;
 }
 
+export type PublicDonors = {
+  open: boolean;
+  count: number;
+  total: number;
+  donors: { name: string; place: string | null; amount: number }[];
+};
+
 export default function Invitation({
   lines,
   settings,
+  donors = { open: false, count: 0, total: 0, donors: [] },
 }: {
   lines: ProgrammeLine[];
   settings: InviteSettings;
+  donors?: PublicDonors;
 }) {
   const { t, lang } = useLang();
   const en = lang === "en";
@@ -122,6 +139,37 @@ export default function Invitation({
 
         {closing ? (
           <p className="mt-3 text-center text-[12.5px] leading-[1.7] text-[#3D2F27]">{closing}</p>
+        ) : null}
+
+        {/* The donation board. Shown only when the admin has opened it;
+            names and amounts only, never a phone number. (D55) */}
+        {donors.open && donors.donors.length > 0 ? (
+          <Card className="mt-3.5">
+            <p className="text-center text-[13px] font-bold text-ink">{t.donors.publicTitle}</p>
+            <p className="mt-1 text-center text-[11px] leading-relaxed text-muted">
+              {t.donors.publicThanks}
+            </p>
+            <KolamRule className="my-2.5" />
+            <ul className="flex flex-col gap-1.5">
+              {donors.donors.map((d, i) => (
+                <li key={`${d.name}-${i}`} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate text-[12.5px] text-[#3D2F27]">
+                    {d.name}
+                    {d.place ? <span className="text-muted"> · {d.place}</span> : null}
+                  </span>
+                  <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-maroon">
+                    ₹ {rupees(d.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-[#EEDFC8] pt-2">
+              <span className="text-[12px] font-bold text-ink">{t.donors.received}</span>
+              <span className="text-[14px] font-bold tabular-nums text-maroon">
+                ₹ {rupees(donors.total)}
+              </span>
+            </div>
+          </Card>
         ) : null}
 
         {settings.organiser || settings.contact ? (

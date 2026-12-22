@@ -14,6 +14,17 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
+/**
+ * Supabase still enforces six characters on a password, so a four-digit
+ * PIN is padded before it reaches Supabase — the same padding the app
+ * uses in src/lib/auth/phone.ts. The prefix is fixed and public; it adds
+ * no secrecy and is not meant to. Six-digit PINs pass through unchanged,
+ * so the ones already issued keep working.
+ */
+function pinToPassword(pin) {
+  return pin.length >= 6 ? pin : `pin-${pin}`;
+}
+
 function loadEnv() {
   try {
     for (const line of readFileSync(".env.local", "utf8").split("\n")) {
@@ -54,7 +65,7 @@ if (role === "judge" && !team) die("A judge needs --team <judge_team_id>. Find i
 if (role !== "judge" && team) die("Only a judge can have a --team.");
 
 if (pin) {
-  if (!/^[0-9]{6}$/.test(pin)) die("--pin must be exactly 6 digits.");
+  if (!/^[0-9]{4,6}$/.test(pin)) die("--pin must be 4 digits (6 is still accepted for PINs already issued).");
 } else {
   // Six digits, never starting with 0, so nobody loses a digit writing it down.
   pin = String(Math.floor(100000 + Math.random() * 900000));
@@ -65,7 +76,7 @@ const email = `${phone}@aralipatti.local`;
 
 const { data: created, error: createError } = await supabase.auth.admin.createUser({
   email,
-  password: pin,
+  password: pinToPassword(pin),
   email_confirm: true,
   app_metadata: { role, full_name: name, phone },
 });

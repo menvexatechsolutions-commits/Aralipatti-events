@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/session";
 import { supabaseService } from "@/lib/supabase/server";
-import { normalisePhone, phoneToEmail, PIN_LENGTH } from "@/lib/auth/phone";
+import { normalisePhone, phoneToEmail, PIN_LENGTH , pinToPassword} from "@/lib/auth/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +14,12 @@ export const dynamic = "force-dynamic";
  */
 
 function newPin(): string {
-  // Never starts with 0, so nobody loses a digit writing it down.
-  return String(Math.floor(100000 + Math.random() * 900000));
+  // Four digits, never starting with 0 so nobody loses one writing it
+  // down. `crypto` rather than Math.random: these are handed out once and
+  // used for two days, but a predictable PIN is a pointless thing to ship
+  // when an unpredictable one costs the same line of code.
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 9000;
+  return String(1000 + n);
 }
 
 export async function GET() {
@@ -61,7 +65,7 @@ export async function POST(request: Request) {
 
   const { data: created, error: createError } = await supabase.auth.admin.createUser({
     email: phoneToEmail(phone),
-    password: pin,
+    password: pinToPassword(pin),
     email_confirm: true,
     app_metadata: { role, full_name: name, phone, judge_team_id: teamId },
   });
@@ -141,7 +145,7 @@ export async function PUT(request: Request) {
   if (!profile) return NextResponse.json({ ok: false, error: "not_found" }, { status: 404 });
 
   const pin = newPin();
-  const { error } = await supabase.auth.admin.updateUserById(id, { password: pin });
+  const { error } = await supabase.auth.admin.updateUserById(id, { password: pinToPassword(pin) });
   if (error) return NextResponse.json({ ok: false, error: "server" }, { status: 500 });
 
   await supabase.rpc("auth_record_success", { p_phone: profile.phone });

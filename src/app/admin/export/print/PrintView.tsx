@@ -62,6 +62,9 @@ export default function PrintView({ ta, en }: { ta: ExportRow[]; en: ExportRow[]
                     <td className="py-1.5">
                       {r.name}
                       {r.father ? <span className="text-[#555]"> · {r.father}</span> : null}
+                      {/* A team win prints one line per player, so the
+                          team name goes beside each of them (D56). */}
+                      {r.team ? <span className="text-[#555]"> · {r.team}</span> : null}
                     </td>
                     <td className="w-24 py-1.5 text-right text-[11.5px] text-[#555]">
                       {r.big ? "" : t.results.motivational}

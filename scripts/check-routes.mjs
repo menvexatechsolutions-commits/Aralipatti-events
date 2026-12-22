@@ -22,6 +22,7 @@ const PRIVATE = [
   ["/admin/people", [307, 302]],
   ["/admin/rangoli", [307, 302]],
   ["/admin/share", [307, 302]],
+  ["/admin/donors", [307, 302]],
   ["/admin/export", [307, 302]],
   ["/admin/export/print", [307, 302]],
   ["/organiser", [307, 302]],

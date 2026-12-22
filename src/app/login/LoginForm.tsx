@@ -96,7 +96,9 @@ export function LoginForm() {
           autoComplete="current-password"
           placeholder={"\u2022".repeat(PIN_LENGTH)}
           value={pin}
-          onChange={(e) => setPin(digitsOnly(e.target.value, PIN_LENGTH))}
+          // Capped at six, not four: the PINs issued before the change to
+          // four digits are six long and must still be typeable.
+          onChange={(e) => setPin(digitsOnly(e.target.value, 6))}
           className="text-[18px] tracking-[6px]"
         />
       </div>
@@ -111,7 +113,7 @@ export function LoginForm() {
       ) : null}
 
       <div className="mt-[18px]">
-        <PrimaryButton type="submit" disabled={busy || phone.length !== 10 || pin.length !== PIN_LENGTH}>
+        <PrimaryButton type="submit" disabled={busy || phone.length !== 10 || pin.length < PIN_LENGTH}>
           {busy ? t.auth.working : t.auth.go}
         </PrimaryButton>
       </div>
