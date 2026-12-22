@@ -4,7 +4,14 @@ import { revalidatePath } from "next/cache";
 import { requireRoleOrThrow } from "@/lib/auth/guard";
 import { supabaseSSR } from "@/lib/supabase/server";
 
-export type WinnerInput = { position: number; name: string; father: string };
+export type WinnerInput = {
+  position: number;
+  name: string;
+  father: string;
+  /** Set when the winner was picked from the registered list. */
+  entrantId?: string | null;
+  entrantKind?: "team" | "participant" | null;
+};
 
 /**
  * Replaces the winners for one competition and sends them for approval.
@@ -67,8 +74,15 @@ export async function submitWinners(
     cleaned.map((w) => ({
       competition_id: competitionId,
       position: w.position,
-      free_text_name: w.name,
-      free_text_father_name: w.father || null,
+      // A result has exactly one subject. When the winner was picked from
+      // the registered list it is held by id alone — a second copy of the
+      // name would only drift out of step with the registration. A typed
+      // name is used where there is nothing registered to point at, which
+      // is every race.
+      free_text_name: w.entrantId ? null : w.name,
+      free_text_father_name: w.entrantId ? null : w.father || null,
+      team_id: w.entrantKind === "team" ? w.entrantId ?? null : null,
+      participant_id: w.entrantKind === "participant" ? w.entrantId ?? null : null,
       status: "pending_approval" as const,
       recorded_by: user.id,
     })),

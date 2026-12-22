@@ -186,6 +186,13 @@ export default function ResultsScreen({
         >
           {t.results.invitation}
         </Link>
+
+        <Link
+          href="/login"
+          className="mt-2 block text-center text-[11px] font-semibold text-muted underline"
+        >
+          {t.results.signIn}
+        </Link>
       </div>
     </AppShell>
   );

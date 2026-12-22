@@ -49,15 +49,19 @@ export default async function ResultsPage() {
           // A winner is a typed name, a registered player, a team or a
           // house, depending on the competition. The public sees a name
           // and a father's name and nothing else (D13).
+          // The registered name wins over the snapshot typed at entry, so
+          // a team that renames itself shows its new name on the public
+          // page. The snapshot is the fallback, and is what survives if
+          // the team or person is later removed.
           name:
-            r.free_text_name ??
             (r.participant_id ? names.participants.get(r.participant_id)?.name : null) ??
             (r.team_id ? names.teams.get(r.team_id) : null) ??
             (r.house_id ? names.houses.get(r.house_id) : null) ??
+            r.free_text_name ??
             "",
           father:
-            r.free_text_father_name ??
-            (r.participant_id ? names.participants.get(r.participant_id)?.father ?? null : null),
+            (r.participant_id ? names.participants.get(r.participant_id)?.father ?? null : null) ??
+            r.free_text_father_name,
         })),
       };
     })

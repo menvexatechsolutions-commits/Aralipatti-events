@@ -151,6 +151,16 @@ export default function Invitation({
           </svg>
         </Link>
         <p className="mt-2 text-center text-[10.5px] text-muted">{t.invite.ctaSub}</p>
+
+        {/* The way in for the people running the event. Deliberately quiet
+            — a villager reading the invitation has no use for it — but on
+            the page rather than a URL the organisers have to remember and
+            retype on a phone. */}
+        <p className="mt-2.5 text-center">
+          <Link href="/login" className="text-[11px] font-semibold text-muted underline">
+            {t.results.signIn}
+          </Link>
+        </p>
       </div>
     </AppShell>
   );

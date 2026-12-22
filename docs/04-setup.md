@@ -33,6 +33,11 @@ from the terminal**, not just written:
 | `20261223001100_public.sql` | applied — the averages, judging progress and house search revoked from the public (D12, D32, D36) |
 | `20261223001200_invite_lines.sql` | applied — the invitation's lines and words, the admin's to write (D37) |
 | `008_public_test.sql` | **16 PASS, 0 FAIL** — run as `anon`, the role a stranger with the link gets |
+| `20261223001300_registration.sql` | applied — registration scoped to the competition's own organiser; one player, one team (D42, D45) |
+| `20261223001400_standins.sql` | applied — stand-in organisers, audited (D46–D48) |
+| `009_registration_test.sql` | **22 PASS, 0 FAIL** |
+| `010_standin_test.sql` | **16 PASS, 0 FAIL** |
+| Whole suite re-run | 10 files, **198 checks, 0 FAIL**, after the stand-in work changed shared policies |
 | Deployed | https://aralipatti-events.vercel.app — health check reaches the database |
 | Admin account | created — Yogeshwaran, role admin. Phone numbers are kept out of these files: the repository is public and they are personal data |
 | PIN storage | `$2a$10$…`, 60 characters, with the digits nowhere in it |

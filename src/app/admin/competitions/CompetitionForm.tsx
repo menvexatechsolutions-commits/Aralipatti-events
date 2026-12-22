@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
@@ -298,6 +299,17 @@ export function CompetitionForm({
         <PrimaryButton onClick={onSave} disabled={busy || !categoryId || !nameTa.trim() || !nameEn.trim()}>
           {busy ? t.admin.saving : t.admin.save}
         </PrimaryButton>
+
+        {/* Only once the competition exists — there is nothing to register
+            against until it has an id. */}
+        {competition && (type === "team" || type === "registered_individual") ? (
+          <Link
+            href={`/register/${competition.id}`}
+            className="flex h-12 items-center justify-center rounded-btn border border-field-line bg-white text-[13.5px] font-semibold text-ink"
+          >
+            {t.reg.title} →
+          </Link>
+        ) : null}
 
         <p className="pb-4 text-center text-[11px] text-muted">
           {lang === "ta" ? "மாற்றங்கள் பதிவு செய்யப்படும்." : "Changes are recorded in the audit log."}

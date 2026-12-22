@@ -7,6 +7,9 @@ import { Card, GhostButton, LanguageToggle, StatusChip } from "@/components/ui";
 import type { CategoryRow } from "@/lib/db/competitions";
 import { categoryLabel } from "@/app/admin/competitions/labels";
 
+/** The two kinds that are registered before the game (D3). */
+const NEEDS_REGISTRATION = new Set(["team", "registered_individual"]);
+
 type Comp = {
   id: string;
   category_id: string;
@@ -14,6 +17,7 @@ type Comp = {
   name_en: string;
   max_prize_places: number;
   status: string;
+  type: string;
 };
 
 export function OrganiserHome({
@@ -68,8 +72,8 @@ export function OrganiserHome({
               const state = stateOf(c.id);
               const category = categoryById.get(c.category_id);
               return (
-                <Link key={c.id} href={`/organiser/${c.id}`} className="block">
-                  <Card>
+                <Card key={c.id}>
+                  <Link href={`/organiser/${c.id}`} className="block">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-[15px] font-bold">
@@ -81,8 +85,20 @@ export function OrganiserHome({
                       </div>
                       <StatusChip tone={state.tone}>{state.label}</StatusChip>
                     </div>
-                  </Card>
-                </Link>
+                  </Link>
+
+                  {/* Registration is a different job from entering winners,
+                      and usually a different day, so it gets its own way in
+                      rather than hiding inside the winner screen. */}
+                  {NEEDS_REGISTRATION.has(c.type) ? (
+                    <Link
+                      href={`/register/${c.id}`}
+                      className="mt-2.5 block border-t border-[#F3E9D8] pt-2.5 text-[12.5px] font-bold text-maroon"
+                    >
+                      {t.reg.title} →
+                    </Link>
+                  ) : null}
+                </Card>
               );
             })}
           </div>

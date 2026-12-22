@@ -13,16 +13,38 @@ export default async function Page() {
 
   const supabase = await supabaseSSR();
 
-  // Row-level security already limits this to competitions that are theirs,
-  // but the filter is written out anyway: a policy is the fence, not the
-  // instruction.
-  const { data: competitions } = (await supabase
+  // Their own competitions, plus any they are standing in for. Row-level
+  // security already limits what they can change, but the list is written
+  // out anyway: a policy is the fence, not the instruction.
+  const { data: helping } = (await supabase
+    ?.from("competition_helpers")
+    .select("competition_id")
+    .eq("profile_id", user.id)) ?? { data: [] };
+
+  const helpingIds = (helping ?? []).map((h) => h.competition_id as string);
+
+  const COLUMNS =
+    "id, category_id, name_ta, name_en, type, max_prize_places, big_prize_places, participation_gift, status, organiser_id";
+
+  const { data: own } = (await supabase
     ?.from("competitions")
-    .select("id, category_id, name_ta, name_en, type, max_prize_places, big_prize_places, participation_gift, status")
+    .select(COLUMNS)
     .eq("organiser_id", user.id)
     .order("name_en")) ?? { data: [] };
 
-  const ids = (competitions ?? []).map((c) => c.id);
+  const { data: stood } = helpingIds.length
+    ? (await supabase?.from("competitions").select(COLUMNS).in("id", helpingIds)) ?? { data: [] }
+    : { data: [] };
+
+  // A competition can be both — an organiser could be named a stand-in on
+  // their own game by the admin — so they are merged by id.
+  const merged = new Map<string, NonNullable<typeof own>[number]>();
+  for (const c of [...(own ?? []), ...(stood ?? [])]) merged.set(c.id as string, c);
+  const competitions = [...merged.values()].sort((a, b) =>
+    String(a.name_en).localeCompare(String(b.name_en)),
+  );
+
+  const ids = competitions.map((c) => c.id);
   const { data: results } = ids.length
     ? (await supabase?.from("results").select("competition_id, status").in("competition_id", ids)) ?? { data: [] }
     : { data: [] };

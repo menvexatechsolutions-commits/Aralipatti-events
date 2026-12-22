@@ -17,16 +17,31 @@ type Competition = {
   participation_gift: boolean;
 };
 
-type Row = { position: number; name: string; father: string };
+export type Entrant = {
+  id: string;
+  kind: "team" | "participant";
+  name: string;
+  father: string | null;
+};
+
+type Row = {
+  position: number;
+  name: string;
+  father: string;
+  entrantId?: string | null;
+  entrantKind?: "team" | "participant" | null;
+};
 
 export function EnterWinners({
   competition,
   results,
   knownNames,
+  entrants = [],
 }: {
   competition: Competition;
   results: ResultRow[];
   knownNames: { name: string; father: string | null }[];
+  entrants?: Entrant[];
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
@@ -37,12 +52,14 @@ export function EnterWinners({
   const fromServer: Row[] = results.map((r) => ({
     position: r.position,
     name: r.free_text_name ?? "",
+    entrantId: r.team_id ?? r.participant_id ?? null,
+    entrantKind: r.team_id ? ("team" as const) : r.participant_id ? ("participant" as const) : null,
     father: r.free_text_father_name ?? "",
   }));
 
   const storageKey = `pongal.draft.${competition.id}`;
   const [rows, setRows] = useState<Row[]>(
-    fromServer.length > 0 ? fromServer : [{ position: 1, name: "", father: "" }],
+    fromServer.length > 0 ? fromServer : [{ position: 1, name: "", father: "", entrantId: null, entrantKind: null }],
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +93,7 @@ export function EnterWinners({
   function addRow() {
     const next = rows.length + 1;
     if (next > competition.max_prize_places) return;
-    setRows([...rows, { position: next, name: "", father: "" }]);
+    setRows([...rows, { position: next, name: "", father: "", entrantId: null, entrantKind: null }]);
   }
 
   function removeRow(index: number) {
@@ -152,24 +169,61 @@ export function EnterWinners({
                   ) : null}
                 </div>
 
-                <input
-                  list="known-names"
-                  disabled={locked}
-                  value={row.name}
-                  onChange={(e) => {
-                    const match = knownNames.find((k) => k.name === e.target.value);
-                    update(index, { name: e.target.value, ...(match?.father ? { father: match.father } : {}) });
-                  }}
-                  placeholder={t.entry.winnerName}
-                  className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px] disabled:text-muted"
-                />
-                <input
-                  disabled={locked}
-                  value={row.father}
-                  onChange={(e) => update(index, { father: e.target.value })}
-                  placeholder={t.entry.fatherName}
-                  className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
-                />
+                {entrants.length > 0 ? (
+                  /* A registered competition: pick the winner from the
+                     list. Retyping the team's name invites a second
+                     spelling of a team that is already in the app. */
+                  <select
+                    disabled={locked}
+                    value={row.entrantId ?? ""}
+                    onChange={(e) => {
+                      const picked = entrants.find((x) => x.id === e.target.value);
+                      update(index, {
+                        entrantId: picked?.id ?? null,
+                        entrantKind: picked?.kind ?? null,
+                        name: picked?.name ?? "",
+                        father: picked?.father ?? "",
+                      });
+                    }}
+                    className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px] disabled:text-muted"
+                  >
+                    <option value="">{t.entry.pickEntrant}</option>
+                    {entrants
+                      .filter(
+                        (x) =>
+                          // Somebody already placed cannot place again.
+                          x.id === row.entrantId ||
+                          !rows.some((other) => other.entrantId === x.id),
+                      )
+                      .map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                          {x.father ? ` — ${x.father}` : ""}
+                        </option>
+                      ))}
+                  </select>
+                ) : (
+                  <>
+                    <input
+                      list="known-names"
+                      disabled={locked}
+                      value={row.name}
+                      onChange={(e) => {
+                        const match = knownNames.find((k) => k.name === e.target.value);
+                        update(index, { name: e.target.value, ...(match?.father ? { father: match.father } : {}) });
+                      }}
+                      placeholder={t.entry.winnerName}
+                      className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px] disabled:text-muted"
+                    />
+                    <input
+                      disabled={locked}
+                      value={row.father}
+                      onChange={(e) => update(index, { father: e.target.value })}
+                      placeholder={t.entry.fatherName}
+                      className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
+                    />
+                  </>
+                )}
               </Card>
             );
           })}

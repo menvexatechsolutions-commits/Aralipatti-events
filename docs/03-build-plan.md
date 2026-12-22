@@ -368,12 +368,28 @@ is not; that a house's door number, street and mobile number are all refused to 
 the rangoli averages cannot be reached before the admin approves them; and that a stranger can
 neither add, change nor delete a winner, nor rewrite the invitation.
 
-### Phase 6 — Registrations · 6h · 31 Dec
+### Phase 6 — Registrations · 6h · 31 Dec — **done 22 Dec**
 
 Teams for cricket, volleyball and rope pulling; players for pot breaking. Registration desk for the
 organiser, walk-ins included.
 
-**Done means:** a team registered at the desk is selectable on the winner-entry screen.
+**Done means:** a team registered at the desk is selectable on the winner-entry screen. **It is** —
+for a team or pot-breaking competition the winner is chosen from the registered list rather than
+retyped, because retyping invites a second spelling of a team already in the app.
+
+**Two things added beyond the plan, both asked for during the build.**
+
+*Stand-ins (D46–D47).* An organiser called away by work can hand their competition to another
+organiser without the admin reassigning it, and without losing it themselves. Enforced through the
+same `owns_competition` rule as everything else, so registration, squads and winner entry all
+followed without a second rule to keep in step.
+
+*A sign-in link on the public pages (D49).* There was no way into the app from the landing page.
+The organisers work from phones and reach it through the same link as everyone else.
+
+`supabase/tests/009_registration_test.sql` — 22 checks, and `010_standin_test.sql` — 16 checks. Both
+0 failures, run against the live database and rolled back. The whole suite — 10 files, 198 checks —
+was re-run afterwards, because the stand-in work changed policies the earlier phases depend on.
 
 ### Phase 7 — Export and hardening · 4h · 1 Jan
 
