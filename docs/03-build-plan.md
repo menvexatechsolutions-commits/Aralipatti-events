@@ -181,13 +181,41 @@ deleted):*
 
 The last row is the one that matters: nothing in the interface protects that route.
 
-**1.5 · Row-level security · 2h** — policies per table. The one that matters:
-**a judge team can read and write only its own rows in `rangoli_scores`, and only until it submits.**
-Organisers read and write only their own competitions. The public reads only `published` results.
+**1.5 · Row-level security · 2h** — **done 22 Dec.** 42 policies. Who you are is read from your
+`profiles` row, not from your token: a token says what was true at sign-in, the row says what is
+true now, so switching someone off takes effect at once.
 
-*Check — do this properly, it is the heart of the whole system:* signed in as Team A, fetch Team B's
-marks straight from the API. Then try it as an organiser, and signed out. All three must come back
-empty. Also confirm a submitted team can no longer change its marks.
+Privacy is enforced with **column grants**, not by trusting a page to ask for the right columns. The
+public may read a winner's name and father's name (D13) and nothing else — not age, street, house
+number or phone. Asking for a forbidden column is refused outright rather than quietly returning
+nothing, so a mistake in a future screen fails loudly.
+
+Two things found while testing, both fixed:
+
+- A policy body runs with the **caller's** privileges. The public policy on marks joined `houses`,
+  which the public may read two columns of, so it errored instead of filtering. Both such policies
+  now do their joining inside `SECURITY DEFINER` helpers.
+- A write blocked by a policy does not raise an error — the rows simply fall outside it and nothing
+  changes. The first version of the test read "no error" as "allowed" and reported failures that
+  were not real. It now counts rows changed, and then re-reads the data as the owner to prove the
+  refusal left it alone.
+
+*Check:* `supabase/tests/004_rls_test.sql` — **21 PASS**. Then the gate test over HTTP, with real
+tokens, run 22 Dec against the live database with throwaway judge accounts since deleted:
+
+| asked | answer |
+|---|---|
+| judge A requests every mark | only their own, 1 row |
+| judge A requests team B's marks **by id** | 0 rows |
+| the admin requests marks before all teams submit | **0 rows** |
+| signed out, requests marks | 0 rows |
+| signed out, asks for a child's age or a house's street | refused |
+| signed out, asks for an unapproved result | 0 rows |
+| signed out, asks for the competition list | 22 rows |
+
+The third row is the one worth pausing on: the admin cannot read marks early either. An organiser
+standing beside a judge must not be able to say what another team gave a house.
+
 
 **1.6 · Audit log · 0.5h** — a database trigger writing every result insert, update and delete, with
 who and when, so a correction cannot be made invisibly even from the database side.
