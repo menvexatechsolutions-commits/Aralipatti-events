@@ -1,0 +1,329 @@
+# Build plan — Aralipatti Pongal 2027
+
+**Written:** 2026-12-22 · **Event:** 15–16 January 2027 · **24 days**
+**Approach:** build the real application directly. The [prototype screens](https://claude.ai/artifact/Byn4SUpWFttK6Y88gyKKKc)
+are the visual reference only — no code is ported from them.
+**Spec:** [02-spec.md](02-spec.md) · **Decisions:** [01-intake.md](01-intake.md)
+
+---
+
+## How visual fidelity is kept without copying the prototype
+
+The prototype is a picture. The application gets its own small component kit, built once in Phase 0
+from the same tokens, and every screen is assembled from it. That is what makes the screens match
+without anyone copying markup.
+
+**Design tokens** (one file, `src/styles/tokens.css`, mirrored into the Tailwind theme):
+
+| Token | Value | Used for |
+|---|---|---|
+| `--cream` | `#FBF3E6` | page background |
+| `--card` | `#FFFFFF` | cards, inputs |
+| `--border` | `#EBDCC4` | card and divider lines |
+| `--field` | `#FDFAF4` | input background |
+| `--maroon` | `#8E2420` | primary action, links, emphasis |
+| `--maroon-deep` | `#7E1F1C` | invitation header |
+| `--gold` | `#C98A20` | progress, secondary action, dashed borders |
+| `--gold-soft` | `#D9A528` | 1st place badge |
+| `--ink` | `#2B211C` | body text |
+| `--muted` | `#6B584B` | secondary text |
+| `--green` | `#2A6B45` | approve, confirmed |
+| `--tint` | `#F5E8D2` | chips, quiet panels |
+| radius | 11 / 13 / 14px | inputs / buttons / cards |
+
+**Type:** Noto Sans Tamil + Inter, both from Google Fonts. Body 13–14px, screen titles 17–18px,
+numbers in scoring 56px. Western digits everywhere.
+
+**Component kit** (`src/components/ui/`), built in Phase 0 and used by every screen afterwards:
+
+`AppShell` · `ScreenHeader` (back, title, language toggle) · `BottomNav` · `Card` ·
+`PlaceBadge` (1/2/3 gold-silver-bronze, quiet for motivational places) · `StatusChip` ·
+`Stepper` (big ± used for marks, places, gift counts) · `Field` (label + input, 48px tall) ·
+`PrimaryButton` / `GhostButton` / `DashedButton` · `ProgressBar` · `EmptyState` · `KolamRule`
+(the ornamental divider on the invitation).
+
+**Rule for every phase:** a screen is not done until it is checked side by side with its prototype
+artboard on a 390px-wide viewport.
+
+---
+
+## Phases
+
+Hours are focused working hours, at **8 hours a day from 23 December**. The dates below pack
+them tightly; assume one or two days of slip and the build still finishes around **2–3 January**,
+leaving close to two weeks before the event.
+
+### Phase 0 — Foundations · 4h · 23 Dec, morning
+
+Next.js (App Router) + TypeScript + Tailwind. Supabase project created. Fonts loaded. Tokens and
+the component kit above. One Tamil/English dictionary (`src/i18n/ta.ts`, `en.ts`) with the toggle
+switching the whole interface and remembering the choice. Deployed to Vercel on day one, so there
+is never a "it works on my machine" surprise in January.
+
+**Done means:** a deployed URL showing an empty shell in Tamil, toggling to English, in the right
+colours and fonts, on a phone.
+
+#### Status — done 22 Dec, except deployment
+
+Built and verified locally:
+
+- Next.js 15 + TypeScript + Tailwind, scaffolded alongside `docs/`. `npm run build` passes.
+- Noto Sans Tamil and Inter self-hosted through `next/font` — 21 font faces served from our own
+  origin, so there is no call out to Google on the day.
+- Tokens in `tailwind.config.ts`, taken from the prototype. Components use token names, never hex.
+- `src/i18n/` — one dictionary per language, and **`en` is typed against `ta`**, so a translation
+  someone forgets fails the build. Proved by deleting a key and watching `tsc` reject it.
+- Component kit in `src/components/ui/`: AppShell, ScreenHeader, LanguageToggle, Card, PlaceBadge,
+  StatusChip, Stepper, Field, four buttons, ProgressBar, BottomNav, KolamRule.
+- `/` renders the invitation header in Tamil; `/kit` shows every component for checking against
+  its artboard.
+
+**Outstanding, because it needs your accounts:**
+
+1. Create the Supabase project (region: Mumbai / ap-south-1 — closest to Sivagangai). Copy the URL
+   and anon key into `.env.local`, from `.env.example`.
+2. Create the Vercel project from this folder and deploy, so there is a live URL from day one.
+
+Until those two are done, Phase 0's "deployed URL" test is not met and Batch 1.1 cannot be applied
+to a real database.
+
+### Phase 1 — Data and access · 8h · 23 Dec afternoon – 24 Dec
+
+Schema from [02-spec.md §3](02-spec.md): events, categories, competitions, participants, teams,
+registrations, results, houses, judge_teams, rangoli_scores, gift_records, audit_log, settings.
+Row-level security written **with** the tables, not after. Phone + PIN sign-in, roles, route guards.
+Seed script: the 2027 event, the four categories — Kids (Under 5 = 1–4, Under 10 = 5–9,
+Under 15 = 10–15, boys and girls separate), Men and Women (age 16 and over), and
+**Open to all** — and about 18 competitions.
+
+**Done means:** you can sign in as admin, organiser and judge on three phones and each lands on a
+different home screen. A judge calling the scores API for another team's marks gets nothing back —
+test this deliberately, from the browser console, not just through the UI.
+
+**Risk:** this is where RLS policies silently return empty rows. Budget for it; do not move on with
+a policy you have not tried to break.
+
+#### Batch plan
+
+Six batches. Each ends with its own check, and a batch is not finished until its check passes —
+because every one of these is load-bearing for something later, and a quiet failure here surfaces
+as a mystery in Phase 4.
+
+**1.1 · Schema · 2h** — one migration, `001_init.sql`: every table from [02-spec.md §3](02-spec.md),
+with the constraints written in rather than assumed.
+
+- `big_prize_places <= max_prize_places`
+- `rangoli_scores.mark between 0 and 100`
+- unique `(house_id, judge_team_id)` — one mark per team per house
+- unique `(competition_id, position)` — no two 2nd places
+- a result must have exactly one of `participant_id`, `team_id`, `house_id`, `free_text_name`
+- `houses.status` in `not_marked | entered | did_not_enter`
+
+*Check:* the migration applies to an empty database in one go, and each constraint above is proved
+by trying to insert a row that breaks it and watching it fail.
+
+**1.2 · Reference data and seed · 1h** — `seed.sql`: the 2027 event; the categories (Under 5 = 1–4,
+Under 10 = 5–9, Under 15 = 10–15, boys and girls separate; Men and Women from 16; Open to all); the
+18 competitions with their places, big prizes and gift settings; 4 judge teams; 120 dummy houses for
+testing.
+
+*Check:* runs twice without duplicating anything. Every competition has an organiser and a sensible
+places/big-prizes pair.
+
+**1.3 · Sign-in · 1.5h** — phone number plus PIN. PIN **hashed**, never stored as typed. Session,
+sign-out, and a lockout after repeated wrong PINs.
+
+*Check:* wrong PIN refused; the database holds a hash, not the number; five bad attempts lock the
+account; the session survives closing and reopening the browser, because a judge will do that.
+
+**1.4 · Roles and route guards · 1h** — role on the account, middleware, each role landing on its own
+home screen.
+
+*Check:* signed in as an organiser, open `/admin` — bounced. Then call the admin API directly from
+the browser console, not through the UI. If that returns data, the guard is decoration.
+
+**1.5 · Row-level security · 2h** — policies per table. The one that matters:
+**a judge team can read and write only its own rows in `rangoli_scores`, and only until it submits.**
+Organisers read and write only their own competitions. The public reads only `published` results.
+
+*Check — do this properly, it is the heart of the whole system:* signed in as Team A, fetch Team B's
+marks straight from the API. Then try it as an organiser, and signed out. All three must come back
+empty. Also confirm a submitted team can no longer change its marks.
+
+**1.6 · Audit log · 0.5h** — a database trigger writing every result insert, update and delete, with
+who and when, so a correction cannot be made invisibly even from the database side.
+
+*Check:* change a published result, then read the audit row and confirm it names the actor, the old
+value and the new one.
+
+#### Gate out of Phase 1
+
+All six checks pass, on the deployed Vercel URL and not only on your machine. Nothing in Phases 2–4
+is worth starting until the Team A / Team B test comes back empty, because every screen after this
+assumes the database is telling the truth about who may see what.
+
+### Phase 2 — Admin setup screens · 6h · 25 Dec
+
+Competition list and the create/edit form: group, age, boys/girls, kind, **places**, **big prizes**
+(never above places), **participation gift**, organiser, time, venue. People and roles: add an
+admin, organiser or judge team by phone, set a PIN.
+
+**Done means:** you can create the real 18 competitions and assign real organisers, and the summary
+line under the steppers reads correctly for 5/3 and for 5/5.
+
+### Phase 3 — Winner entry and approval · 10h · 26–27 Dec
+
+Organiser home (only their own competitions). Enter winners: rows added up to the cap, name and
+father's name, autocomplete from names already entered this event, draft held in `localStorage`
+until the server confirms. Admin approval queue with approve-all per competition, review, and
+corrections that demand a reason and write to the audit log.
+
+**Done means:** a result typed on one phone appears in the admin queue on another within seconds,
+and nothing is publicly visible until approved. Time one entry end to end — target is under 20
+seconds.
+
+### Phase 4 — Rangoli · 12h · 28–29 Dec
+
+The long pole. House list with search by number or street and marked / not-marked / did-not-enter
+states. Scoring screen: empty by default, big ±, quick-set values, **did not enter** as its own
+action, save as you go. Finish-and-submit, deliberate and final per team. Averaging on the last
+submit, ranking, tie flag **only after everyone has submitted**, admin tie resolution, per-team
+breakdown released on approval.
+
+**Done means:** four phones, 120 seeded houses, marks entered by all four; no team can see another's
+marks at any point; the averages match a hand calculation on paper for at least five houses; houses
+marked did-not-enter are absent from every average and counted separately.
+
+**This phase carries the most value in the project — it is the sit-down calculation meeting
+disappearing. Do not compress it.**
+
+### Phase 5 — Public pages · 7h · 30 Dec
+
+Invitation home (dates, programme, gift line, organiser name and phone, button to the winner list).
+Results grouped by category and competition, name and father's name only, places beyond the big
+prizes marked motivational, participation counts, search by name. Rangoli detail with the per-team
+table. Schedule. QR code generated for the public URL.
+
+**Done means:** open the URL on a phone with no account and find any winner by name in under ten
+seconds. Print the QR and scan it from paper.
+
+### Phase 6 — Registrations · 6h · 31 Dec
+
+Teams for cricket, volleyball and rope pulling; players for pot breaking. Registration desk for the
+organiser, walk-ins included.
+
+**Done means:** a team registered at the desk is selectable on the winner-entry screen.
+
+### Phase 7 — Export and hardening · 4h · 1 Jan
+
+CSV and PDF export of the whole event. Audit log view. A manual database backup taken and restored
+once, so you know the procedure before you need it.
+
+### Phase 8 — First dry run and fixes · 8h · 2 Jan
+
+A real rehearsal with real people: two organisers, one judge team, ten houses, three races. Last
+year's rangoli marks make good test data. Fix what the rehearsal finds — expect the findings to be
+about wording and speed, not logic.
+
+Print the paper fallback sheets. Confirm every organiser and judge can sign in **on their own
+phone**, on the ground, before the day.
+
+### Second dry run · 4h · around 10 Jan
+
+See "The spare twelve days" below.
+
+### Event · 15–16 Jan
+
+Paper notebook on the ground as the backup (§10 of the spec). If anything fails, write on paper and
+type it in afterwards; the public page catches up.
+
+---
+
+## Totals
+
+| | |
+|---|---|
+| Focused hours | **65** |
+| At 8 hours a day | **9 working days** |
+| Calendar | 23 December – 2 January, with slip to 3 January |
+| Spare before the event | **12–13 days** |
+| Tokens | 12–25M, weighted towards Phases 1 and 4 |
+
+## The spare twelve days — 3 to 14 January
+
+Finishing on 2 January does not mean the project is over on 2 January. Spend the gap in this order.
+The first item is not optional and is not developer work.
+
+### 1. Enter the real data · someone with a laptop, 4–6 hours
+
+The 120 rangoli houses have to be typed in: house number, owner name, street. So do the real
+competitions, the real organisers and the real judge teams. **This is not in the 65 hours** — it is
+data entry, and it is the single most common reason a system like this is not ready on the morning.
+Start it the moment Phase 2 is done, around 26 December, and do not leave it to the week of Pongal.
+Walking the streets to collect house numbers and owner names takes longer than anyone expects.
+
+### 2. A second dry run, on the ground · 4 hours · around 10 January
+
+The first dry run (Phase 8) proves the software. The second proves the **people**: every organiser
+and every judge signing in on their own phone, standing where they will stand, with the signal they
+will actually have. Anyone who cannot sign in on 10 January can be fixed; on 15 January they cannot.
+
+### 3. Train the organisers · 2 hours
+
+Fifteen minutes each, on their own phone, entering a fake result. The app is for people who do not
+use apps; this matters more than any feature.
+
+### 4. Only then, pull work forward from Phase 2 of the roadmap
+
+In this order, and only if the three items above are genuinely finished:
+
+- **The remaining screens** drawn as plain versions during the build — admin approval review, house
+  management, rangoli tie resolution, audit log — brought up to the prototype's finish.
+- **Participation gift tracking** (`GiftRecord`), so the gift handout has a list rather than a memory.
+- **Announcements** on the public page, which the invitation makes natural — "prize-giving at 5pm".
+- **Year archive to JSON** and the five-year history browser.
+
+### What not to do with the spare days
+
+Do not add competitions, roles or screens that nobody asked for in December. A feature added on
+12 January has had no rehearsal, and the cost of it failing on the day is paid by you, in public,
+with the whole village watching. The buffer exists to absorb slip and to rehearse, not to grow the
+build.
+
+
+## If you fall behind
+
+Cut in this order. Everything above the line must work on 15 January.
+
+1. **Phase 7 export** — the data is in the database; export can wait until after Pongal.
+2. **Phase 6 registrations** — run cricket, volleyball and pot breaking from paper this year and
+   record only the winners, exactly like the races.
+3. **Phase 5 schedule screen** — the invitation already carries the programme.
+4. **Phase 2 people screen** — create the accounts directly in the database.
+
+— line —
+
+Phases 0, 1, 3 and 4 are the project. Winner entry with approval, and rangoli judging with
+automatic averaging, are the two things that make the app worth having on the day.
+
+## Route map
+
+```
+/                         invitation (public)
+/results                  winner list (public)
+/results/[competition]    detail, incl. rangoli per-team marks (public)
+/schedule                 programme (public)
+/login                    phone + PIN
+/o                        organiser home
+/o/[competition]/winners  enter winners
+/o/[competition]/register registration desk
+/j                        judge house list
+/j/house/[id]             score a house
+/j/submit                 finish and submit
+/admin                    approval queue
+/admin/competitions       list / create / edit
+/admin/people             admins, organisers, judge teams
+/admin/rangoli            houses, progress, result, ties
+/admin/export             CSV / PDF
+/admin/audit              change log
+```

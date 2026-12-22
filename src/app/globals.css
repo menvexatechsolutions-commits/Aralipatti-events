@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tokens taken from the prototype screens. Tailwind reads the same values from
+ * tailwind.config.ts; these variables exist for the few places that need raw
+ * CSS, such as form control accents.
+ */
+:root {
+  --cream: #fbf3e6;
+  --card: #ffffff;
+  --line: #ebdcc4;
+  --field: #fdfaf4;
+  --maroon: #8e2420;
+  --maroon-deep: #7e1f1c;
+  --gold: #c98a20;
+  --ink: #2b211c;
+  --muted: #6b584b;
+  --green: #2a6b45;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--cream);
+    color: var(--ink);
+  }
+
+  /* Outdoors, one-handed: never let a control be smaller than a thumb. */
+  button,
+  a,
+  input,
+  select {
+    accent-color: var(--maroon);
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+}
+
+@layer utilities {
+  /* Horizontal chip rows scroll; the bar itself would only add noise. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+}

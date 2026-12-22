@@ -1,0 +1,135 @@
+# Aralipatti Pongal Competitions — Intake
+
+**Village:** Aralipatti, Sivagangai district, Tamil Nadu
+**Event dates:** 15–16 January 2027 (2 days)
+**Document date:** 2026-12-22 · updated with organiser's answers
+**Mode:** LITE (intake + one combined spec)
+
+---
+
+## 1. The problem today
+
+Everything runs on a notebook and printed sheets:
+
+| Today | Pain |
+|---|---|
+| Rangoli: 3–4 judge teams walk to every house and mark out of 100 on paper, then all sit together and average | Slow. The whole team is stuck calculating while the event waits. Arithmetic mistakes are possible and hard to prove wrong. |
+| Winner names written in a notebook after each game | Slow to write, easy to lose, nobody else can see it |
+| Organiser assigned to each competition on a paper list | People forget who is running what; no single list to check |
+| Villagers ask around to find out who won | No transparency; rumours and arguments |
+| A new game means a new paper sheet | No record kept year to year |
+
+## 2. What the app must achieve
+
+1. **Transparency** — anyone, any time, can open a public page and see the winner list. No login.
+2. **Speed for rangoli** — the average is computed the moment the last judge team submits. Nobody sits and calculates.
+3. **Digital winner entry** — the organiser taps the places on a phone the moment a game ends.
+4. **Digital organiser assignment** — admin assigns one organiser per competition; each organiser sees only their own games.
+
+## 3. Competitions
+
+### 3.1 Men (adults)
+- Rope pulling (team)
+- Cricket (team)
+- Volleyball (team)
+- Lucky circle
+- Slow cycle race / bike race
+
+### 3.2 Women (adults)
+- Rope pulling (team)
+- Lucky circle
+- Lemon on spoon
+
+### 3.3 Kids
+Age groups: **Under 5, Under 10, Under 15** — read as *under that age*: **Under 5** is ages 1–4,
+**Under 10** is 5–9, **Under 15** is 10–15. **Boys and girls run separately.**
+
+Games: running race, frog race, sack race, lemon in spoon, slow cycle race, stone picking,
+apple eating in a water tub, snack eating race. More will be added later.
+
+### 3.4 Rangoli (kolam)
+- Colour powder only (rule).
+- **Every** entry gets a motivational gift; the winning places get the big prizes.
+- 3–4 judge teams. Each team visits every house and marks it out of 100.
+- Winner = highest average of the judge-team marks.
+- Roughly **100–150 houses** expected.
+
+### 3.5 Open to all (அனைவரும்)
+A fourth category alongside Men, Women and Kids. No age group, no boys/girls split — anyone in the
+village may take part, young or old.
+
+- **Pot breaking (uri adi)** — players register in advance.
+- More competitions can be put in this category as they are decided.
+
+### 3.6 Lucky circle
+- The app does **not** run the draw. The organiser simply records who won.
+
+## 4. Five kinds of competition (this drives the whole design)
+
+| Kind | Examples | Who takes part | How the winner is decided |
+|---|---|---|---|
+| **Race / individual** | running, frog, sack, lemon-spoon, stone picking, apple-in-water, snack eating, slow cycle | No registration — organiser records the winners as they finish | Organiser enters the winning places |
+| **Team game** | cricket, volleyball, rope pulling | Teams registered in advance with player names | Organiser records the winning teams |
+| **Judged** | rangoli | Houses, entered by the admin or added by a judge on the spot | App averages the judge-team marks and ranks |
+| **Registered individual** | pot breaking | Open to anyone, registered in advance | Organiser enters the winning places |
+| **Chance** | lucky circle | Walk-up | Organiser records the winner; no draw logic in the app |
+
+## 5. Decisions taken
+
+| # | Decision |
+|---|---|
+| D1 | **Language:** Tamil by default, with an English toggle. Names typed in either script. |
+| D2 | **Rangoli marks:** each judge team enters marks on their own phone. No team sees another team's marks until everyone has submitted. |
+| D3 | **Registration:** both models. Pre-registration for pot breaking, cricket, volleyball, rope pulling. Winner-only recording for running and the other races. |
+| D4 | **Public results:** open page, no login, reachable from a QR code on a poster. Searchable by name. |
+| D5 | **Corrections:** every change to a result is logged — who, when, and why. |
+| D6 | **Project folder:** `F:\src\aralipatti-pongal` |
+| D7 | **Dates:** 15 and 16 January 2027. |
+| D8 | **Age groups:** Under 5, Under 10, Under 15, read as *under that age* — Under 5 = ages 1–4, Under 10 = 5–9, Under 15 = 10–15. No overlap, and no gap before the adult games at 16 (D28). Boys and girls separate. Age is taken as the parent states it — **no proof is checked**. |
+| D9 | **Two numbers per competition, both set by the admin.** **Places** is how many winners are recorded and named (say 5). **Big prizes** is how many of those get the real prize (say 3). The places below that — 4th and 5th — are recorded, named publicly, and marked as motivational. The organiser may record fewer winners than the places allow. |
+| D10 | **Participation gift**, separate from the above: a small gift for everyone who took part but did not place at all. This is what rangoli uses — every house that makes a kolam gets one, and the places get the big prizes on top. Switched on or off per competition. |
+| D11 | **Rangoli ties:** if a tie affects a prize place (the first 5 or so, whatever cap the admin set), the judges decide between the tied houses. Below that it does not matter — everyone outside the places receives the same motivational gift. |
+| D12 | **Results are not public until the admin approves them.** The organiser enters, the admin approves, then it appears publicly. |
+| D13 | **What is shown publicly about a child:** name and father's name only. No street, no house number, no photo. |
+| D14 | **Mobile signal is available at the ground** — the app can be online-first. |
+| D15 | **Prizes are not shown on the results page.** The admin hands them out and announces them at prize-giving. |
+| D16 | **Participation counts may be shown publicly** (e.g. "42 children took part in the 5–10 boys' running race"). |
+| D17 | **History is kept for 5 years.** Past years are archived as JSON to keep storage small. |
+| D18 | **Admin:** Yogesh, to start. He adds the other admins, organisers and judges himself. Everyone involved has a smartphone. |
+| D20 | **One language at a time.** The Tamil/English toggle switches the whole interface; labels are never shown in both languages at once. Tamil is the default. |
+| D21 | **Rangoli is judged by house**, not by team or group: house number plus owner name, 100–150 of them. |
+| D22 | **A house with no kolam is marked 'did not enter'**, never given 0. Such houses are left out of the averages and counted separately. |
+| D23 | **Judges work from a house list** they can search and tap into, not Prev/Next alone; and they end with a deliberate finish-and-submit, which is what unlocks the averaging. |
+| D24 | **No race times are recorded.** Places only. |
+| D25 | **The public home page is the invitation itself** — a poster-style page with the dates, the programme and a button to the winner list, so the admin shares one link as the invite to people outside the village. |
+| D26 | **The rangoli tie flag appears only after every team has submitted**, so it cannot leak the standings. |
+| D28 | **Age floor for the adult games: 16.** Anyone aged 16 or over may enter the men's and women's competitions. |
+| D27 | **Four categories, not three: Kids, Men, Women and Open to all.** A competition in *open to all* has no age group and no boys/girls split, so the setup screen hides both. Pot breaking is the first one in it. |
+| D19 | **Team formats:** both knockout and league, chosen per game depending on how many teams enter. Decided nearer the event. |
+
+## 6. Main risk
+
+**The event is 24 days away (15 January 2027).** Phase 1 must cover only what is genuinely needed on
+event day. Paper stays as the backup this year — if the app fails, the event does not stop.
+
+---
+
+## 7. Still open
+
+Nothing is blocking the build. The items below are settled on the day by the admin inside the app.
+
+### Needs confirming
+
+Nothing. Every age and category question is settled: Under 5 = 1–4, Under 10 = 5–9,
+Under 15 = 10–15, adult games from 16, plus *open to all* with no age limit at all.
+
+
+### Set by the admin in the app, no build decision needed
+
+| # | Item | Who decides, when |
+|---|---|---|
+| Q5 | Number of judge teams (3 or 4) and who is on them | Admin, at the event |
+| Q7a | How many tries each player gets at pot breaking | Organiser, on the day — not recorded by the app |
+| Q8 | Knockout or league per team game | Admin, once team numbers are known |
+| Q9a | Number of prize places for rangoli and lucky circle | Admin, per competition setting |
+| Q18 | Who prints the poster carrying the QR code, and by when | To be decided |
