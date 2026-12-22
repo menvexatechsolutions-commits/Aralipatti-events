@@ -2,14 +2,27 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Refreshes the Supabase session on every page request.
+ * Refreshes the session on every request, and keeps each role inside its
+ * own area.
  *
- * Without this, an access token quietly expires while a judge is halfway
- * through a house list and their next save fails. With it, the token is
- * renewed in the background and they never notice.
- *
- * No route guarding here yet — that is batch 1.4.
+ * This guards pages only. An API route is not protected by anything here —
+ * it must call requireRole() itself. Middleware that looks like security
+ * but is skipped by a direct fetch is worse than none, because it is
+ * trusted.
  */
+
+const AREAS: Record<string, string> = {
+  "/admin": "admin",
+  "/organiser": "organiser",
+  "/judge": "judge",
+};
+
+const HOME: Record<string, string> = {
+  admin: "/admin",
+  organiser: "/organiser",
+  judge: "/judge",
+};
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -28,17 +41,37 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // getUser, not getSession: this one checks the token with Supabase instead
-  // of trusting whatever the cookie claims.
-  await supabase.auth.getUser();
+  // getUser, not getSession: this checks the token with Supabase rather
+  // than trusting whatever the cookie claims to be.
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  const role = user?.app_metadata?.role as string | undefined;
+
+  const path = request.nextUrl.pathname;
+  const area = Object.keys(AREAS).find((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  const needsSession = Boolean(area) || path === "/account";
+
+  if (needsSession && !user) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/login";
+    to.searchParams.set("next", path);
+    return NextResponse.redirect(to);
+  }
+
+  if (area && role !== AREAS[area]) {
+    // Signed in, wrong area. Send them to their own home rather than to an
+    // error: on the day, a confused organiser needs their screen, not a 403.
+    const to = request.nextUrl.clone();
+    to.pathname = role && HOME[role] ? HOME[role] : "/login";
+    to.search = "";
+    return NextResponse.redirect(to);
+  }
 
   return response;
 }
 
 export const config = {
   matcher: [
-    // Everything except static files, images and the health endpoint —
-    // the cron hits that one daily and has no session to refresh.
-    "/((?!_next/static|_next/image|favicon.ico|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

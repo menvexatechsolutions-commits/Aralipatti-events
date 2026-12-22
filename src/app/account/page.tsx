@@ -5,10 +5,9 @@ import { AccountView } from "./AccountView";
 export const dynamic = "force-dynamic";
 
 /**
- * A placeholder home, built to prove batch 1.3: if this renders after you
- * close the browser and come back, the session really does survive.
- *
- * Batch 1.4 replaces it with a different home per role.
+ * The shared profile page, reachable from any role's home. Batch 1.4 moved
+ * the landing screens to /admin, /organiser and /judge; this stayed as the
+ * one place to see who you are signed in as and to sign out.
  *
  * Name and role come from `app_metadata`, which only the service role can
  * write. `user_metadata` would have been easier and would also have let any

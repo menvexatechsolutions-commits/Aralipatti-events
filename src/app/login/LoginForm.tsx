@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { Field, PrimaryButton } from "@/components/ui";
 import { PIN_LENGTH } from "@/lib/auth/phone";
+import { HOME, type Role } from "@/lib/auth/roles";
 
 export function LoginForm() {
   const { t } = useLang();
@@ -33,7 +34,13 @@ export function LoginForm() {
         setPin("");
         // Full navigation, not router.push: the session cookie was set on
         // this response, and the server has to read it on the next request.
-        window.location.assign("/account");
+        const home = HOME[data.role as Role] ?? "/account";
+        const next = new URLSearchParams(window.location.search).get("next");
+        // Only follow `next` within the site, and only into this role's own
+        // area. An open redirect in a sign-in page is a gift to anyone
+        // sending villagers a link.
+        const safe = next && next.startsWith(home) ? next : home;
+        window.location.assign(safe);
         return;
       }
 

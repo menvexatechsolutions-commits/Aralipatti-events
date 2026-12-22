@@ -80,6 +80,11 @@ export const ta = {
     signedInAs: "உள்நுழைந்தவர்",
     signOut: "வெளியேறு",
   },
+  home: {
+    admin: "போட்டிகள், ஏற்பாட்டாளர்கள், நடுவர் குழுக்கள், முடிவுகளை அங்கீகரித்தல் — இவை அடுத்த கட்டத்தில் இங்கே வரும்.",
+    organiser: "உங்களுக்கு ஒதுக்கப்பட்ட போட்டிகளும் வெற்றியாளரைப் பதிவு செய்யும் திரையும் அடுத்த கட்டத்தில் இங்கே வரும்.",
+    judge: "கோலப் போட்டிக்கான வீட்டுப் பட்டியலும் மதிப்பெண் இடும் திரையும் அடுத்த கட்டத்தில் இங்கே வரும்.",
+  },
 };
 
 /**
@@ -162,6 +167,11 @@ export const en: Dict = {
     errServer: "Something went wrong. Please try again.",
     signedInAs: "Signed in as",
     signOut: "Sign out",
+  },
+  home: {
+    admin: "Competitions, organisers, judge teams and approving results all arrive here in the next phase.",
+    organiser: "Your competitions and the winner entry screen arrive here in the next phase.",
+    judge: "The rangoli house list and the scoring screen arrive here in the next phase.",
   },
 };
 

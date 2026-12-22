@@ -156,11 +156,30 @@ Six digits, not four: Supabase enforces a six-character minimum on passwords.
 the same message as an unknown number; five wrong PINs lock the account; `select encrypted_password
 from auth.users` shows a `$2a$` hash, not the digits; close the browser, reopen it, still signed in.
 
-**1.4 · Roles and route guards · 1h** — role on the account, middleware, each role landing on its own
-home screen.
+**1.4 · Roles and route guards · 1h** — **done 22 Dec.** Role travels in the signed token, written
+into `app_metadata` where only the service role can reach it. Middleware keeps each role inside its
+own area and sends anyone who wanders to their own home rather than to an error page — on the day a
+confused organiser needs their screen, not a 403. Each role page checks again itself, so the guard
+does not depend on the middleware matcher staying correct.
 
-*Check:* signed in as an organiser, open `/admin` — bounced. Then call the admin API directly from
-the browser console, not through the UI. If that returns data, the guard is decoration.
+API routes are **not** covered by the middleware, deliberately: they call `requireRole()` as their
+first line. Middleware that looks like security but is skipped by a direct `fetch` is worse than
+none, because it gets trusted.
+
+The `?next=` parameter is only followed when it points inside the role's own area. An open redirect
+on a sign-in page is a gift to anyone sending villagers a link.
+
+*Check (run 22 Dec against the live database, with throwaway organiser and judge accounts since
+deleted):*
+
+| | organiser | judge | signed out | admin |
+|---|---|---|---|---|
+| `/admin` | → `/organiser` | → `/judge` | → `/login?next=/admin` | 200 |
+| `/organiser` | 200 | → `/judge` | → `/login` | → `/admin` |
+| `/judge` | → `/organiser` | 200 | → `/login` | → `/admin` |
+| `/api/admin/people` **called directly** | **403** | **403** | **401** | 200 |
+
+The last row is the one that matters: nothing in the interface protects that route.
 
 **1.5 · Row-level security · 2h** — policies per table. The one that matters:
 **a judge team can read and write only its own rows in `rangoli_scores`, and only until it submits.**
