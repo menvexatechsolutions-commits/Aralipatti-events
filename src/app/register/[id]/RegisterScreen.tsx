@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, DashedButton, GhostButton, PrimaryButton, StatusChip } from "@/components/ui";
@@ -101,6 +102,14 @@ export default function RegisterScreen({
 
   return (
     <AdminShell title={title} back={backTo}>
+      {/* The other half of this competition, one tap away. */}
+      <Link
+        href={`/organiser/${competitionId}`}
+        className="mb-3 flex h-11 items-center justify-center rounded-btn border border-field-line bg-white text-[12.5px] font-bold text-maroon"
+      >
+        {t.entry.enterWinners} →
+      </Link>
+
       {!mine ? (
         <Card tone="warm" className="mb-3">
           <p className="text-[12.5px] leading-relaxed text-[#4A3B32]">{t.reg.readOnly}</p>

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
-import { Card, GhostButton, StatusChip } from "@/components/ui";
+import { Card, StatusChip } from "@/components/ui";
+import { RoleNav } from "@/components/RoleNav";
 
 export function AdminDashboard({
   name,
@@ -15,7 +15,6 @@ export function AdminDashboard({
     teamsDone: number; waiting: number };
 }) {
   const { t } = useLang();
-  const [busy, setBusy] = useState(false);
 
   const tiles = [
     { href: "/admin/approvals", title: t.entry.queue, sub: t.entry.waitingApproval, count: counts.waiting },
@@ -24,13 +23,8 @@ export function AdminDashboard({
     { href: "/admin/houses", title: t.admin.houses, sub: t.admin.housesSub, count: counts.houses },
     { href: "/admin/rangoli", title: t.rangoli.title, sub: t.rangoli.progress, count: counts.teamsDone },
     { href: "/admin/share", title: t.share.title, sub: t.share.sub, count: null },
+    { href: "/admin/export", title: t.export.title, sub: t.export.sub, count: null },
   ];
-
-  async function signOut() {
-    setBusy(true);
-    await fetch("/api/auth/sign-out", { method: "POST" });
-    window.location.assign("/login");
-  }
 
   return (
     <AdminShell title={t.admin.dash}>
@@ -61,11 +55,7 @@ export function AdminDashboard({
         ))}
       </div>
 
-      <div className="mt-5">
-        <GhostButton onClick={signOut} disabled={busy} className="w-full">
-          {t.auth.signOut}
-        </GhostButton>
-      </div>
+      <RoleNav home="/admin" />
     </AdminShell>
   );
 }

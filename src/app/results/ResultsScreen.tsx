@@ -189,7 +189,7 @@ export default function ResultsScreen({
 
         <Link
           href="/login"
-          className="mt-2 block text-center text-[11px] font-semibold text-muted underline"
+          className="mt-2.5 flex h-11 items-center justify-center rounded-btn border border-field-line bg-white text-[12.5px] font-bold text-maroon"
         >
           {t.results.signIn}
         </Link>

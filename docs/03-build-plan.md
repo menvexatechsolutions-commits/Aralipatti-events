@@ -391,10 +391,29 @@ The organisers work from phones and reach it through the same link as everyone e
 0 failures, run against the live database and rolled back. The whole suite — 10 files, 198 checks —
 was re-run afterwards, because the stand-in work changed policies the earlier phases depend on.
 
-### Phase 7 — Export and hardening · 4h · 1 Jan
+### Phase 7 — Export and hardening · 4h · 1 Jan — **done 22 Dec**
 
 CSV and PDF export of the whole event. Audit log view. A manual database backup taken and restored
 once, so you know the procedure before you need it.
+
+**Done.** `npm run backup` writes one JSON file; `npm run restore -- <file>` rehearses the restore
+inside a transaction and rolls it back, and `--confirm` commits (D53). The rehearsal was run against
+the live database: **68 of 68 rows restored, then rolled back**, and the database verified unchanged
+afterwards. `--prove` clears the tables first, inside the same doomed transaction, because a
+rehearsal against a database that still holds the rows proves nothing.
+
+The printable prize list has a tick box beside every name (D51); the CSV carries a byte-order mark,
+without which Excel turns every Tamil name into rubbish (D52).
+
+**Navigation was the other half of this phase, and the larger half.** Nobody is ever expected to
+remember a path (D50). A judge reaching their house list had no link out of it at all — not to
+their account, not even to sign out — and the public winner list could only be reached by typing
+`/results`.
+
+`npm run check:routes -- <url>` checks that all 20 screens and endpoints answer a stranger the way
+they should. It exists because of what it caught: `requireRole` returns `{ user }` or `{ denied }`
+and never null, so `if (!user)` in the CSV route was always false. The guard read correctly and did
+nothing.
 
 ### Phase 8 — First dry run and fixes · 8h · 2 Jan
 

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
-import { Card, GhostButton, LanguageToggle, StatusChip } from "@/components/ui";
+import { Card, LanguageToggle, StatusChip } from "@/components/ui";
+import { RoleNav } from "@/components/RoleNav";
 import type { CategoryRow } from "@/lib/db/competitions";
 import { categoryLabel } from "@/app/admin/competitions/labels";
 
@@ -32,7 +32,6 @@ export function OrganiserHome({
   results: { competition_id: string; status: string }[];
 }) {
   const { t, lang } = useLang();
-  const [busy, setBusy] = useState(false);
 
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
@@ -44,12 +43,6 @@ export function OrganiserHome({
       return { tone: "pending" as const, label: t.entry.waitingApproval };
     }
     return { tone: "waiting" as const, label: t.entry.draft };
-  }
-
-  async function signOut() {
-    setBusy(true);
-    await fetch("/api/auth/sign-out", { method: "POST" });
-    window.location.assign("/login");
   }
 
   return (
@@ -104,11 +97,7 @@ export function OrganiserHome({
           </div>
         )}
 
-        <div className="mt-5">
-          <GhostButton onClick={signOut} disabled={busy} className="w-full">
-            {t.auth.signOut}
-          </GhostButton>
-        </div>
+        <RoleNav home="/organiser" />
       </div>
     </main>
   );

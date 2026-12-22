@@ -152,15 +152,21 @@ export default function Invitation({
         </Link>
         <p className="mt-2 text-center text-[10.5px] text-muted">{t.invite.ctaSub}</p>
 
-        {/* The way in for the people running the event. Deliberately quiet
-            — a villager reading the invitation has no use for it — but on
-            the page rather than a URL the organisers have to remember and
-            retype on a phone. */}
-        <p className="mt-2.5 text-center">
-          <Link href="/login" className="text-[11px] font-semibold text-muted underline">
-            {t.results.signIn}
-          </Link>
-        </p>
+        {/* The way in for the people running the event. A button, not a
+            quiet link: an organiser arriving at 7am should see it without
+            looking, and nobody should have to be told a URL. It sits
+            below the main action, so a villager reading the invitation is
+            not led into a sign-in screen they have no account for. */}
+        <Link
+          href="/login"
+          className="mt-2.5 flex h-11 items-center justify-center gap-1.5 rounded-btn border border-[#E2CFB2] bg-white text-[12.5px] font-bold text-maroon"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+          </svg>
+          {t.results.signIn}
+        </Link>
+
       </div>
     </AppShell>
   );

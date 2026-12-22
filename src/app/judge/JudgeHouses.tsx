@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
+import { RoleNav } from "@/components/RoleNav";
 import { Card, DashedButton, GhostButton, LanguageToggle, PrimaryButton, ProgressBar, StatusChip } from "@/components/ui";
 import { addHouse, findHouse, type Match } from "./actions";
 
@@ -233,6 +234,8 @@ export function JudgeHouses({
             <FinishButton disabled={pending} onDone={() => startTransition(() => router.refresh())} />
           </div>
         ) : null}
+
+        <RoleNav home="/judge" />
       </div>
     </main>
   );

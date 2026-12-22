@@ -38,6 +38,9 @@ from the terminal**, not just written:
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |
 | Whole suite re-run | 10 files, **198 checks, 0 FAIL**, after the stand-in work changed shared policies |
+| `npm run backup` | run — 68 rows written to one JSON file |
+| `npm run restore -- <file> --prove` | run — **68 of 68 rows restored inside a transaction, then rolled back**; database verified unchanged afterwards |
+| `npm run check:routes -- <url>` | **20 of 20 routes behave** — every admin screen redirects a stranger, every admin endpoint answers 401 |
 | Deployed | https://aralipatti-events.vercel.app — health check reaches the database |
 | Admin account | created — Yogeshwaran, role admin. Phone numbers are kept out of these files: the repository is public and they are personal data |
 | PIN storage | `$2a$10$…`, 60 characters, with the digits nowhere in it |

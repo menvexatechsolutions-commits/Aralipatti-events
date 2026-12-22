@@ -39,6 +39,9 @@ export const ta = {
     myEvents: "என் போட்டிகள்",
     registrations: "பதிவுகள்",
     publicPage: "பொதுப் பக்கம்",
+    account: "என் கணக்கு",
+    signOut: "வெளியேறு",
+    back: "திரும்பு",
   },
   categories: {
     kids: "குழந்தைகள்",
@@ -355,6 +358,23 @@ export const ta = {
     onlyOrganiser: "போட்டியின் ஏற்பாட்டாளர் மட்டுமே இதைச் செய்ய முடியும்",
     note: "சேர்த்தது, நீக்கியது அனைத்தும் பதிவு செய்யப்படும்",
   },
+  export: {
+    title: "பட்டியல் & ஆவணம்",
+    sub: "பரிசு வழங்கும் போது பயன்படுத்தக் கூடிய பட்டியல்",
+    prizeList: "பரிசுப் பட்டியல் அச்சிடு",
+    prizeListSub: "ஒவ்வொரு போட்டியும், வெற்றியாளர்களும் — கையில் வைத்துக்கொள்ள",
+    csv: "CSV கோப்பு பதிவிறக்கு",
+    csvSub: "Excel-இல் திறக்கலாம்",
+    audit: "மாற்றப் பதிவு",
+    auditSub: "யார், எப்போது, ஏன் மாற்றினார்கள்",
+    nothing: "இன்னும் அங்கீகரிக்கப்பட்ட முடிவுகள் இல்லை",
+    print: "அச்சிடு",
+    when: "நேரம்",
+    who: "யார்",
+    what: "என்ன",
+    why: "ஏன்",
+    noChanges: "இன்னும் மாற்றம் எதுவும் இல்லை",
+  },
 };
 
 /**
@@ -397,6 +417,9 @@ export const en: Dict = {
     myEvents: "My events",
     registrations: "Registrations",
     publicPage: "Public page",
+    account: "My account",
+    signOut: "Sign out",
+    back: "Back",
   },
   categories: {
     kids: "Kids",
@@ -712,6 +735,23 @@ export const en: Dict = {
     noneAvailable: "Nobody to add. The admin needs to make them an account first.",
     onlyOrganiser: "Only the competition's own organiser can do this",
     note: "Every add and removal is recorded",
+  },
+  export: {
+    title: "Lists and records",
+    sub: "The list to hold in your hand while giving out prizes",
+    prizeList: "Print the prize list",
+    prizeListSub: "Every competition and its winners, on paper",
+    csv: "Download a CSV file",
+    csvSub: "Opens in Excel",
+    audit: "Change log",
+    auditSub: "Who changed what, when, and why",
+    nothing: "No approved results yet",
+    print: "Print",
+    when: "When",
+    who: "Who",
+    what: "What",
+    why: "Why",
+    noChanges: "No changes yet",
   },
 };
 

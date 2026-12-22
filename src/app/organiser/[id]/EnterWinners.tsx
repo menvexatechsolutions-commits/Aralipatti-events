@@ -15,6 +15,7 @@ type Competition = {
   max_prize_places: number;
   big_prize_places: number;
   participation_gift: boolean;
+  type: string;
 };
 
 export type Entrant = {
@@ -123,6 +124,14 @@ export function EnterWinners({
       <header className="bg-maroon-deep px-4 py-3 text-cream">
         <div className="flex items-center justify-between">
           <Link href="/organiser" className="text-[12px] opacity-80">← {t.admin.back}</Link>
+          {competition.type === "team" || competition.type === "registered_individual" ? (
+            /* The two screens for one competition, each reachable from the
+               other. An organiser standing at the pitch should not have to
+               go home and come back to see who is registered. */
+            <Link href={`/register/${competition.id}`} className="text-[12px] font-semibold underline opacity-90">
+              {t.reg.title}
+            </Link>
+          ) : null}
           <LanguageToggle onDark />
         </div>
         <h1 className="mt-1.5 text-[16.5px] font-bold">

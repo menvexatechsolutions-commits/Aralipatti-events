@@ -1,21 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
-import { Card, GhostButton, LanguageToggle, StatusChip } from "@/components/ui";
+import { Card, LanguageToggle, StatusChip } from "@/components/ui";
+import { RoleNav } from "@/components/RoleNav";
+import { HOME } from "@/lib/auth/roles";
 
 export function AccountView({ name, phone, role }: { name: string; phone: string; role: string }) {
   const { t } = useLang();
-  const [busy, setBusy] = useState(false);
+
+  // Back to their own work, whatever their role is — an account screen
+  // with only a sign-out button is a dead end.
+  const home = HOME[role as keyof typeof HOME] ?? "/";
 
   const roleLabel =
     role === "admin" ? t.auth.admin : role === "judge" ? t.auth.judge : role === "organiser" ? t.auth.organiser : role;
-
-  async function signOut() {
-    setBusy(true);
-    await fetch("/api/auth/sign-out", { method: "POST" });
-    window.location.assign("/login");
-  }
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-cream text-ink">
@@ -34,11 +32,7 @@ export function AccountView({ name, phone, role }: { name: string; phone: string
           </div>
         </Card>
 
-        <div className="mt-4">
-          <GhostButton onClick={signOut} disabled={busy} className="w-full">
-            {t.auth.signOut}
-          </GhostButton>
-        </div>
+        <RoleNav home={home} />
       </div>
     </main>
   );
