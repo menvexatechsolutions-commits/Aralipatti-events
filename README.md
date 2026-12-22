@@ -11,6 +11,7 @@ both the invitation and the winner list.
 - [docs/01-intake.md](docs/01-intake.md) — how the event runs today, the five kinds of competition, decisions D1–D26, open items
 - [docs/02-spec.md](docs/02-spec.md) — scope, roles, data model, flows, phasing
 - [docs/04-setup.md](docs/04-setup.md) — what you need to do: Supabase, GitHub, Vercel, and the schema check
+- [05-dry-run.md](docs/05-dry-run.md) — the rehearsal script, for the organising team
 - [docs/03-build-plan.md](docs/03-build-plan.md) — nine phases from foundations to the dry run, with dates and a cut list
 - [Prototype screens](https://claude.ai/artifact/Byn4SUpWFttK6Y88gyKKKc) — 10 of the 23 Phase 1 screens
 

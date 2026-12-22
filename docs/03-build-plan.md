@@ -421,6 +421,14 @@ A real rehearsal with real people: two organisers, one judge team, ten houses, t
 year's rangoli marks make good test data. Fix what the rehearsal finds — expect the findings to be
 about wording and speed, not logic.
 
+**The script is written: [`05-dry-run.md`](05-dry-run.md).** Six parts, about two and a half hours,
+to be run on the ground rather than in somebody's front room. It includes the things to break on
+purpose, because each of them will happen on 15 January, and it asks for hesitation to be written
+down as carefully as failure — hesitation is the finding a crash would have hidden.
+
+`npm run clear` empties the rehearsal data afterwards, rehearsing by default like `restore`, and
+keeps the accounts, competitions and audit log.
+
 Print the paper fallback sheets. Confirm every organiser and judge can sign in **on their own
 phone**, on the ground, before the day.
 

@@ -13,7 +13,8 @@
     "user:pin": "node scripts/set-pin.mjs",
     "check:routes": "node scripts/check-routes.mjs",
     "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/restore.mjs"
+    "restore": "node scripts/restore.mjs",
+    "clear": "node scripts/clear-event-data.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
