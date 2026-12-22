@@ -12,7 +12,7 @@ export default async function Page() {
   const supabase = await supabaseSSR();
   const { data } = (await supabase
     ?.from("houses")
-    .select("id, house_no, owner_name, street, status")
+    .select("id, house_no, owner_name, street, owner_phone, status")
     .order("house_no", { nullsFirst: false }).order("owner_name")) ?? { data: [] };
 
   return <HousesScreen houses={data ?? []} />;

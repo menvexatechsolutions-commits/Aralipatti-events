@@ -7,7 +7,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { Card, DashedButton, Field, GhostButton, PrimaryButton } from "@/components/ui";
 import { addHouse, removeHouse, updateHouse } from "./actions";
 
-type House = { id: string; house_no: string | null; owner_name: string; street: string | null; status: string };
+type House = { id: string; house_no: string | null; owner_name: string; street: string | null; owner_phone: string | null; status: string };
 
 export function HousesScreen({ houses }: { houses: House[] }) {
   const { t, lang } = useLang();
@@ -16,7 +16,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [form, setForm] = useState({ house_no: "", owner_name: "", street: "" });
+  const [form, setForm] = useState({ house_no: "", owner_name: "", street: "", owner_phone: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -26,19 +26,20 @@ export function HousesScreen({ houses }: { houses: House[] }) {
         (h) =>
           (h.house_no ?? "").toLowerCase().includes(needle) ||
           h.owner_name.toLowerCase().includes(needle) ||
-          (h.street ?? "").toLowerCase().includes(needle),
+          (h.street ?? "").toLowerCase().includes(needle) ||
+          (h.owner_phone ?? "").includes(needle),
       )
     : houses;
 
   function startAdd() {
-    setForm({ house_no: "", owner_name: "", street: houses.at(-1)?.street ?? "" });
+    setForm({ house_no: "", owner_name: "", street: houses.at(-1)?.street ?? "", owner_phone: "" });
     setEditing(null);
     setAdding(true);
     setError(null);
   }
 
   function startEdit(house: House) {
-    setForm({ house_no: house.house_no ?? "", owner_name: house.owner_name, street: house.street ?? "" });
+    setForm({ house_no: house.house_no ?? "", owner_name: house.owner_name, street: house.street ?? "", owner_phone: house.owner_phone ?? "" });
     setAdding(false);
     setEditing(house.id);
     setError(null);
@@ -58,7 +59,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
     // sitting, street by street, and reopening the form each time is the
     // difference between an hour and an afternoon.
     if (editing) { setEditing(null); }
-    else { setForm({ house_no: "", owner_name: "", street: form.street }); }
+    else { setForm({ house_no: "", owner_name: "", street: form.street, owner_phone: "" }); }
     router.refresh();
   }
 
@@ -92,6 +93,21 @@ export function HousesScreen({ houses }: { houses: House[] }) {
               onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
             />
           </div>
+          <div className="mt-3">
+            <Field
+              id="hphone"
+              label={lang === "ta" ? "கைபேசி எண் (இருந்தால்)" : "Mobile number (if they give one)"}
+              inputMode="numeric"
+              value={form.owner_phone}
+              onChange={(e) => setForm({ ...form, owner_phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
+            />
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+              {lang === "ta"
+                ? "இது பொதுப் பக்கத்தில் காட்டப்படாது. ஒரே வீட்டை இரு குழுக்கள் இரு முறை சேர்ப்பதைத் தடுக்கவே."
+                : "Never shown publicly. It is only here so two teams cannot add the same house twice."}
+            </p>
+          </div>
+
           <div className="mt-3">
             <Field
               id="hstreet"
