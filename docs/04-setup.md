@@ -5,6 +5,22 @@ Written 22 December 2026.
 
 ---
 
+## Status — 22 December
+
+The project exists (`pbcbogjwupgnpsdoxilm`, Mumbai) and everything below has been **run against it
+from the terminal**, not just written:
+
+| Step | Result |
+|---|---|
+| Schema migration | applied — 15 tables, RLS on every one, 0 policies (correct until batch 1.5) |
+| `001_constraints_test.sql` | **17 PASS, 0 FAIL** |
+| `001_event.sql`, run twice | applied — second run changed nothing |
+| `002_seed_test.sql` | **17 PASS, 0 FAIL** — 9 categories, 22 competitions, 4 judge teams |
+| `20261223000200_auth.sql` | applied |
+| `003_auth_test.sql` | **10 PASS, 0 FAIL** |
+| Accounts | 0 — the first admin still has to be created |
+| Public sign-up | **still open. Switch it off** (section 5b) |
+
 ## 1. The Supabase free-tier question
 
 You already have two free projects running. **A third free project is not available by making a new
@@ -95,7 +111,7 @@ npx supabase db push
 SQL Editor → paste the whole of
 [`supabase/tests/001_constraints_test.sql`](../supabase/tests/001_constraints_test.sql) → Run.
 
-**Every row must begin with PASS.** The file creates its own test data and rolls it back, so it
+**All 17 rows must begin with PASS.** The file creates its own test data and rolls it back, so it
 leaves nothing behind and can be run as often as you like.
 
 If any row says FAIL, send it to me before we go further. A constraint that does not bite is worse
@@ -135,12 +151,23 @@ SQL Editor → [`supabase/migrations/20261223000200_auth.sql`](../supabase/migra
 → Run. Then [`supabase/tests/003_auth_test.sql`](../supabase/tests/003_auth_test.sql) → **10 rows,
 all PASS.**
 
-### Turn off sign-ups
+### Turn off sign-ups — **still to do, 22 Dec**
 
 Authentication → Sign In / Providers → **Allow new users to sign up: off**.
 
-Accounts are made by the admin, never by whoever finds the link. Leaving this on means anyone can
-create themselves an account on a public site, and the repository is public.
+This was tested on 22 Dec against the live project and it is **currently on**: a POST to
+`/auth/v1/signup` with the public anon key created an account. The probe account was deleted
+straight away and the project holds no accounts, but the door is open until this toggle is off, and
+the repository is public, so the address and the key are readable by anyone.
+
+Two things limit the damage meanwhile, and neither is a reason to leave it:
+
+- A stranger cannot sign up as `9876543210@aralipatti.local`. Supabase's public sign-up path rejects
+  `.local` as an invalid address — only the admin API accepts it, which is how every real account
+  here is made. So a stranger cannot collide with a villager's phone number.
+- An account with no `profiles` row has no role, and `/api/auth/sign-in` signs it straight back out.
+
+So the realistic outcome today is junk rows in `auth.users`, not access. Switch it off anyway.
 
 While you are there, confirm **Email** is the enabled provider — phone numbers are stored as
 `9876543210@aralipatti.local`, which is a real email address as far as Supabase is concerned and a

@@ -25,10 +25,12 @@ select case when count(*) = 1 then 'PASS — ' else 'FAIL — ' end
 from auth_signin_check('9000000001') where locked_until is null and is_active;
 
 -- Four wrong PINs: annoying, but still usable.
-select auth_record_failure('9000000001');
-select auth_record_failure('9000000001');
-select auth_record_failure('9000000001');
-select auth_record_failure('9000000001');
+do $$ begin
+  perform auth_record_failure('9000000001');
+  perform auth_record_failure('9000000001');
+  perform auth_record_failure('9000000001');
+  perform auth_record_failure('9000000001');
+end $$;
 
 select case when count(*) = 1 then 'PASS — ' else 'FAIL — ' end
        || 'four wrong PINs do not lock the account'
@@ -54,7 +56,7 @@ from profiles where phone = '9000000001';
 
 -- A correct PIN clears everything, so five wrong tries spread over a week
 -- never add up to a lockout.
-select auth_record_success('9000000001');
+do $$ begin perform auth_record_success('9000000001'); end $$;
 
 select case when failed_attempts = 0 and locked_until is null
             then 'PASS — ' else 'FAIL — ' end
