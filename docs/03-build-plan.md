@@ -217,11 +217,31 @@ The third row is the one worth pausing on: the admin cannot read marks early eit
 standing beside a judge must not be able to say what another team gave a house.
 
 
-**1.6 · Audit log · 0.5h** — a database trigger writing every result insert, update and delete, with
-who and when, so a correction cannot be made invisibly even from the database side.
+**1.6 · Audit log · 0.5h** — **done 22 Dec.** A database trigger, not application code, so a
+correction made outside the app — from the SQL editor, a script, or a screen somebody writes in a
+hurry next year — is recorded just the same. Logging in a route handler would only ever cover that
+route handler.
 
-*Check:* change a published result, then read the audit row and confirm it names the actor, the old
-value and the new one.
+Three rules the database now enforces, not the form:
+
+- **A published result cannot be changed without a reason.** Blank or whitespace is not a reason.
+- **A published result cannot be deleted at all.** Corrections are made in the open, as updates.
+- **The audit log is append-only for everybody, the owner included** — which matters, because the
+  owner is who a script connects as.
+
+Each entry keeps the row before and after, who did it and when. Competitions, profiles and judge
+teams are logged too: changing who runs a competition, or someone's role, matters as much as
+changing a winner.
+
+Profile *updates* are filtered on purpose. Every wrong PIN writes to `profiles`, and logging those
+would bury the real entries under sign-in noise; a lockout is already visible in
+`profiles.locked_until`. While fixing that, `auth_record_success` stopped writing on every
+successful sign-in when there was nothing to clear.
+
+*Check:* `supabase/tests/005_audit_test.sql` — **13 PASS**, including that a published result
+refuses to change without a reason, refuses a blank one, cannot be deleted, and that the log itself
+cannot be edited or deleted.
+
 
 #### Gate out of Phase 1
 

@@ -18,6 +18,11 @@ from the terminal**, not just written:
 | `002_seed_test.sql` | **17 PASS, 0 FAIL** — 9 categories, 22 competitions, 4 judge teams |
 | `20261223000200_auth.sql` | applied |
 | `003_auth_test.sql` | **10 PASS, 0 FAIL** |
+| `20261223000300_rls.sql` | applied — 42 policies |
+| `004_rls_test.sql` | **21 PASS, 0 FAIL**, plus the HTTP gate test with real tokens |
+| `20261223000400_audit.sql` | applied |
+| `005_audit_test.sql` | **13 PASS, 0 FAIL** |
+| Deployed | https://aralipatti-events.vercel.app — health check reaches the database |
 | Admin account | created — Yogeshwaran, role admin. Phone numbers are kept out of these files: the repository is public and they are personal data |
 | PIN storage | `$2a$10$…`, 60 characters, with the digits nowhere in it |
 | Sign-in | tested end to end. Four wrong PINs refused, the fifth locked the account for 15 minutes, the correct PIN was refused while locked and accepted once cleared |
