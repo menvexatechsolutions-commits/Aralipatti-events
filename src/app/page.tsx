@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { AppShell, Card, KolamRule, LanguageToggle, ScreenBody } from "@/components/ui";
 import { useLang } from "@/i18n/LanguageProvider";
 
@@ -27,9 +26,6 @@ export default function HomePage() {
           <p className="mt-2 text-[12.5px] leading-relaxed text-[#4A3B32]">{t.shell.buildingBody}</p>
         </Card>
 
-        <Link href="/kit" className="text-[12.5px] font-bold text-maroon hover:text-maroon-dark">
-          {t.shell.kit} →
-        </Link>
       </ScreenBody>
     </AppShell>
   );
