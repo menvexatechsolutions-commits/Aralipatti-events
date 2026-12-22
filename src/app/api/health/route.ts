@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseAnon } from "@/lib/supabase/server";
 
 /**
  * Health check, and the thing a daily scheduler should call.
@@ -13,7 +13,7 @@ export const revalidate = 0;
 
 export async function GET() {
   const started = Date.now();
-  const supabase = supabaseServer();
+  const supabase = supabaseAnon();
 
   if (!supabase) {
     return NextResponse.json(

@@ -142,11 +142,19 @@ setup screen in Phase 2.
 *Check:* run `001_event.sql` twice, then `002_seed_test.sql` — all 17 rows say PASS, and the counts are
 still 9 / 22 / 4 rather than doubled.
 
-**1.3 · Sign-in · 1.5h** — phone number plus PIN. PIN **hashed**, never stored as typed. Session,
-sign-out, and a lockout after repeated wrong PINs.
+**1.3 · Sign-in · 1.5h** — **done 22 Dec.** Phone number plus **6-digit PIN**. Supabase Auth holds
+the PIN, bcrypt-hashed in `auth.users`; no table of ours ever sees the digits. Sign-in goes through
+`/api/auth/sign-in` on the server rather than straight from the browser, because a lockout the page
+can skip is not a lockout. Five wrong PINs lock the account for 15 minutes; a correct one clears the
+count. Middleware refreshes the session on every request, so a token cannot expire halfway through a
+house list. `npm run user:create` makes the first admin, since the app refuses to create accounts
+without an admin already signed in.
 
-*Check:* wrong PIN refused; the database holds a hash, not the number; five bad attempts lock the
-account; the session survives closing and reopening the browser, because a judge will do that.
+Six digits, not four: Supabase enforces a six-character minimum on passwords.
+
+*Check:* `supabase/tests/003_auth_test.sql` — 10 rows, all PASS. Then by hand: wrong PIN refused with
+the same message as an unknown number; five wrong PINs lock the account; `select encrypted_password
+from auth.users` shows a `$2a$` hash, not the digits; close the browser, reopen it, still signed in.
 
 **1.4 · Roles and route guards · 1h** — role on the account, middleware, each role landing on its own
 home screen.

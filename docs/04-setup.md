@@ -129,6 +129,37 @@ delete from houses where house_no like 'T%';
 
 **Do that before the real 120 houses are typed in**, or the judge list will show both.
 
+## 5b. Sign-in
+
+SQL Editor → [`supabase/migrations/20261223000200_auth.sql`](../supabase/migrations/20261223000200_auth.sql)
+→ Run. Then [`supabase/tests/003_auth_test.sql`](../supabase/tests/003_auth_test.sql) → **10 rows,
+all PASS.**
+
+### Turn off sign-ups
+
+Authentication → Sign In / Providers → **Allow new users to sign up: off**.
+
+Accounts are made by the admin, never by whoever finds the link. Leaving this on means anyone can
+create themselves an account on a public site, and the repository is public.
+
+While you are there, confirm **Email** is the enabled provider — phone numbers are stored as
+`9876543210@aralipatti.local`, which is a real email address as far as Supabase is concerned and a
+domain that can never exist, so nothing can ever be delivered to it.
+
+### Make yourself the first admin
+
+After step 6 fills in `.env.local`, on your own machine:
+
+```
+npm run user:create -- --phone 9876543210 --name "Yogesh" --role admin
+```
+
+It prints a 6-digit PIN. **That is the only time it is shown** — the database keeps a bcrypt hash,
+so a lost PIN is reset, never recovered.
+
+Then `npm run dev`, open `http://localhost:3000/login`, and sign in. Type the PIN wrong five times
+first: the sixth attempt should say the account is locked for 15 minutes.
+
 ## 6. Connect the app
 
 Copy `.env.example` to `.env.local` and fill in from Supabase → Project Settings → API:
