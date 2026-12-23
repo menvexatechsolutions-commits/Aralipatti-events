@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton } from "@/components/ui";
-import type { Standing, TeamProgress } from "./page";
-import { publishRangoli } from "./actions";
+import type { Standing, TeamProgress, TeamUsage } from "./page";
+import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam } from "./actions";
+import { Card as UiCard, DashedButton, GhostButton } from "@/components/ui";
 
 function fill(s: string, vars: Record<string, string | number>) {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
@@ -18,6 +19,7 @@ export default function RangoliScreen({
   houses,
   places,
   queued,
+  usage,
 }: {
   progress: TeamProgress[];
   standings: Standing[];
@@ -25,6 +27,7 @@ export default function RangoliScreen({
   houses: number;
   places: number;
   queued: number;
+  usage: TeamUsage[];
 }) {
   const { t } = useLang();
   const [sent, setSent] = useState<string | null>(null);
@@ -48,6 +51,8 @@ export default function RangoliScreen({
   return (
     <AdminShell title={t.rangoli.title} back="/admin">
       <p className="text-[12.5px] text-muted">{fill(t.rangoli.houses, { n: houses })}</p>
+
+      <JudgeTeams usage={usage} />
 
       {/* Where each team is. Counts only — never a mark. */}
       <section className="mt-4">
@@ -189,5 +194,144 @@ function HouseRow({
         </p>
       </div>
     </Card>
+  );
+}
+
+/**
+ * How many teams go out, decided on the morning.
+ *
+ * Removing one is the part that matters: the averages stay shut until
+ * every team on this list has finished, so a team that exists and never
+ * walks the village holds up the whole result. The database refuses to
+ * remove a team that has marked anything or has somebody signed in to
+ * it, and says which — so the only thing that can go is a team that was
+ * never used, which is exactly the one you want to go.
+ */
+function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState("");
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<{ ok: true } | { error: string }>) {
+    setError(null);
+    const r = await fn();
+    if ("error" in r) setError(r.error);
+    return r;
+  }
+
+  return (
+    <UiCard className="mt-4">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <div>
+          <p className="text-[13.5px] font-bold text-ink">{t.rangoli.teams}</p>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            {fill(t.rangoli.teamsSub, { n: usage.length })}
+          </p>
+        </div>
+        <span className="shrink-0 text-[11.5px] font-semibold text-maroon">
+          {open ? t.rangoli.hide : t.rangoli.change}
+        </span>
+      </button>
+
+      {open ? (
+        <div className="mt-3 border-t border-line pt-3">
+          {error ? (
+            <p role="alert" className="mb-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12px] leading-relaxed text-[#8E2420]">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-2">
+            {usage.map((tm) => (
+              <div key={tm.id} className="rounded-field border border-line bg-[#FDFAF4] px-3 py-2.5">
+                {editing?.id === tm.id ? (
+                  <div className="flex gap-2">
+                    <input
+                      value={editing.name}
+                      onChange={(e) => setEditing({ id: tm.id, name: e.target.value })}
+                      className="min-h-tap w-full rounded-field border border-field-line bg-card px-3 text-[14px]"
+                      autoFocus
+                    />
+                    <GhostButton
+                      onClick={async () => {
+                        const r = await run(() => renameJudgeTeam(tm.id, editing.name));
+                        if ("ok" in r) setEditing(null);
+                      }}
+                    >
+                      {t.rangoli.save}
+                    </GhostButton>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-bold text-ink">{tm.name}</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                          {fill(t.rangoli.teamMarks, { n: tm.marks })}
+                          {tm.members ? ` · ${tm.members}` : ""}
+                          {tm.submitted_at ? ` · ${t.rangoli.sent}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditing({ id: tm.id, name: tm.name })}
+                          className="text-[11px] font-semibold text-maroon underline"
+                        >
+                          {t.rangoli.rename}
+                        </button>
+                        {tm.removable ? (
+                          <button
+                            type="button"
+                            onClick={() => run(() => removeJudgeTeam(tm.id))}
+                            className="text-[11px] font-semibold text-muted underline"
+                          >
+                            {t.rangoli.remove}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    {/* Why this one cannot go, said before it is tried. */}
+                    {!tm.removable ? (
+                      <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+                        {tm.marks > 0 ? t.rangoli.cannotRemoveMarks : t.rangoli.cannotRemoveStaffed}
+                      </p>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            <input
+              value={adding}
+              onChange={(e) => setAdding(e.target.value)}
+              placeholder={t.rangoli.newTeamName}
+              aria-label={t.rangoli.newTeamName}
+              className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 text-[14px]"
+            />
+          </div>
+          <div className="mt-2">
+            <DashedButton
+              onClick={async () => {
+                const r = await run(() => addJudgeTeam(adding));
+                if ("ok" in r) setAdding("");
+              }}
+            >
+              + {t.rangoli.addTeam}
+            </DashedButton>
+          </div>
+
+          <p className="mt-2.5 text-[10.5px] leading-relaxed text-muted">{t.rangoli.teamsWhy}</p>
+        </div>
+      ) : null}
+    </UiCard>
   );
 }

@@ -35,3 +35,79 @@ export async function publishRangoli(): Promise<
 
   return { ok: true, written: Number(row?.written ?? 0), places: Number(row?.places ?? 0) };
 }
+
+
+type Fail = { error: string };
+
+/**
+ * How many teams go out is decided on the morning, not three weeks
+ * before, so the admin can add, rename and remove them here. (D67)
+ *
+ * Removing matters more than it looks: `rangoli_all_submitted` waits for
+ * every team on the list, so one team that exists but never walks the
+ * village holds the averages shut all day. The database refuses to
+ * remove a team that has marked anything or has somebody signed in to
+ * it, and says which, so the only thing that can go is a team that was
+ * never used.
+ */
+export async function addJudgeTeam(name: string): Promise<{ ok: true } | Fail> {
+  await requireRoleOrThrow("admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const clean = name.trim();
+  if (!clean) return { error: "A name is needed." };
+
+  const eventId = await getActiveEventId();
+  if (!eventId) return { error: "No event is running." };
+
+  const { error } = await supabase.from("judge_teams").insert({ event_id: eventId, name: clean });
+  if (error) {
+    if (error.code === "23505") return { error: "There is already a team with that name." };
+    return { error: error.message };
+  }
+
+  revalidatePath("/admin/rangoli");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function renameJudgeTeam(id: string, name: string): Promise<{ ok: true } | Fail> {
+  await requireRoleOrThrow("admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const clean = name.trim();
+  if (!clean) return { error: "A name is needed." };
+
+  const { error, count } = await supabase
+    .from("judge_teams").update({ name: clean }, { count: "exact" }).eq("id", id);
+
+  if (error) {
+    if (error.code === "23505") return { error: "There is already a team with that name." };
+    return { error: error.message };
+  }
+  if (!count) return { error: "Nothing changed." };
+
+  revalidatePath("/admin/rangoli");
+  return { ok: true };
+}
+
+export async function removeJudgeTeam(id: string): Promise<{ ok: true } | Fail> {
+  await requireRoleOrThrow("admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { error, count } = await supabase
+    .from("judge_teams").delete({ count: "exact" }).eq("id", id);
+
+  // The guard raises with a sentence written for the person reading it,
+  // so it is passed straight through rather than translated into
+  // something vaguer.
+  if (error) return { error: error.message };
+  if (!count) return { error: "Nothing was removed." };
+
+  revalidatePath("/admin/rangoli");
+  revalidatePath("/admin");
+  return { ok: true };
+}

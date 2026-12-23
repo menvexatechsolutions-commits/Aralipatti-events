@@ -13,6 +13,15 @@ export type TeamProgress = {
   submitted_at: string | null;
 };
 
+export type TeamUsage = {
+  id: string;
+  name: string;
+  marks: number;
+  members: string | null;
+  submitted_at: string | null;
+  removable: boolean;
+};
+
 export type Standing = {
   house_id: string;
   house_no: string | null;
@@ -29,7 +38,7 @@ export default async function RangoliPage() {
 
   const supabase = await supabaseSSR();
   const eventId = await getActiveEventId();
-  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} />;
+  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} />;
 
   const [{ data: progress }, { data: standings }, { count }] = await Promise.all([
     supabase.rpc("rangoli_progress", { p_event_id: eventId }),
@@ -57,10 +66,12 @@ export default async function RangoliPage() {
         .select("id", { count: "exact", head: true })
         .eq("competition_id", comp.id)
     : { count: 0 };
-  const { data: ties } = await supabase.rpc("rangoli_ties", {
-    p_event_id: eventId,
-    p_places: places,
-  });
+  const [{ data: ties }, { data: usage }] = await Promise.all([
+    supabase.rpc("rangoli_ties", { p_event_id: eventId, p_places: places }),
+    // How many teams are out, what each has done, and which of them can
+    // still be removed. (D67)
+    supabase.rpc("judge_team_usage", { p_event_id: eventId }),
+  ]);
 
   return (
     <RangoliScreen
@@ -70,6 +81,7 @@ export default async function RangoliPage() {
       houses={count ?? 0}
       places={places}
       queued={queued ?? 0}
+      usage={(usage ?? []) as TeamUsage[]}
     />
   );
 }
