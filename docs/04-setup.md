@@ -50,7 +50,7 @@ from the terminal**, not just written:
 | PIN storage | `$2a$10$…`, 60 characters, with the digits nowhere in it |
 | Sign-in | tested end to end. Four wrong PINs refused, the fifth locked the account for 15 minutes, the correct PIN was refused while locked and accepted once cleared |
 | Session | the auth cookie is set, `/account` shows the admin, and after sign-out it redirects to `/login` |
-| Public sign-up | switched off in the dashboard on 22 Dec. **Not re-verified** — the probe hit Supabase's hourly email rate limit, so run the check in section 5b again later |
+| Public sign-up | **still open**, verified 23 Dec: a probe account was created through the public endpoint and then deleted. Worth switching off in the dashboard to keep `auth.users` clean, but nothing rests on it — an account with no `profiles` row can read nothing and write nothing, held by `014_stranger_account_test.sql` (D65) |
 
 ## 1. The Supabase free-tier question
 
