@@ -101,7 +101,7 @@ export function ScoreHouse({
 
         {!locked ? (
           <div className="mt-4">
-            <PrimaryButton onClick={save} disabled={busy || mark === null}>
+            <PrimaryButton onClick={save} busy={busy} disabled={busy || mark === null}>
               {busy ? t.admin.saving : saved ? t.judge.saved : t.judge.save}
             </PrimaryButton>
             <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">

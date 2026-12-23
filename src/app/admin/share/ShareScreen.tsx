@@ -169,6 +169,7 @@ export default function ShareScreen({
           </DashedButton>
 
           <GhostButton
+            busy={pending}
             disabled={pending}
             onClick={() =>
               start(async () => {
@@ -225,6 +226,7 @@ export default function ShareScreen({
 
         <div className="mt-3 flex items-center gap-3">
           <PrimaryButton
+            busy={pending}
             disabled={pending}
             onClick={() =>
               start(async () => {

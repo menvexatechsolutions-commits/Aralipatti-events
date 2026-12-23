@@ -235,11 +235,40 @@ export function CompetitionForm({
         <Card>
           <div className="flex items-center justify-between gap-3">
             <p className="text-[12.5px] font-semibold text-[#4A3B32]">{t.admin.places}</p>
-            <Stepper value={places} onChange={setPlacesSafely} min={1} max={10} />
+            {/* Rangoli gives prizes to the top fifty of a hundred-odd
+                houses. Fifty taps on a plus button is not a control, so a
+                judged competition gets a box to type the number in. (D57) */}
+            {type === "judged" ? (
+              <input
+                aria-label={t.admin.places}
+                inputMode="numeric"
+                value={String(places)}
+                onChange={(e) => {
+                  const n = Number(e.target.value.replace(/\D/g, "").slice(0, 3));
+                  setPlacesSafely(Math.min(200, Math.max(1, n || 1)));
+                }}
+                className="min-h-tap w-[84px] rounded-field border border-field-line bg-field px-3 text-center text-[15px] font-bold tabular-nums text-ink focus:border-maroon focus:outline-none"
+              />
+            ) : (
+              <Stepper value={places} onChange={setPlacesSafely} min={1} max={10} />
+            )}
           </div>
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-[12.5px] font-semibold text-[#4A3B32]">{t.admin.bigPrizes}</p>
-            <Stepper value={big} onChange={setBig} min={0} max={places} />
+            {places > 10 ? (
+              <input
+                aria-label={t.admin.bigPrizes}
+                inputMode="numeric"
+                value={String(big)}
+                onChange={(e) => {
+                  const n = Number(e.target.value.replace(/\D/g, "").slice(0, 3));
+                  setBig(Math.min(places, Math.max(0, n || 0)));
+                }}
+                className="min-h-tap w-[84px] rounded-field border border-field-line bg-field px-3 text-center text-[15px] font-bold tabular-nums text-ink focus:border-maroon focus:outline-none"
+              />
+            ) : (
+              <Stepper value={big} onChange={setBig} min={0} max={places} />
+            )}
           </div>
           <p className="mt-3 rounded-field bg-tint px-3 py-2.5 text-[12px] font-semibold text-[#5C4A3E]">
             {summary}
@@ -296,7 +325,7 @@ export function CompetitionForm({
           </p>
         ) : null}
 
-        <PrimaryButton onClick={onSave} disabled={busy || !categoryId || !nameTa.trim() || !nameEn.trim()}>
+        <PrimaryButton onClick={onSave} busy={busy} disabled={busy || !categoryId || !nameTa.trim() || !nameEn.trim()}>
           {busy ? t.admin.saving : t.admin.save}
         </PrimaryButton>
 

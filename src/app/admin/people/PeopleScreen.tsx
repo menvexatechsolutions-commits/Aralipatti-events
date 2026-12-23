@@ -155,6 +155,7 @@ export function PeopleScreen({
             <div className="flex-1">
               <PrimaryButton
                 onClick={addPerson}
+                busy={busy}
                 disabled={busy || !name.trim() || phone.length !== 10 || (role === "judge" && !teamId)}
               >
                 {busy ? t.admin.saving : t.admin.save}

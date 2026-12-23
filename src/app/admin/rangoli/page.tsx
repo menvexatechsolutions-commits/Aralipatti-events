@@ -29,7 +29,7 @@ export default async function RangoliPage() {
 
   const supabase = await supabaseSSR();
   const eventId = await getActiveEventId();
-  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} />;
+  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} />;
 
   const [{ data: progress }, { data: standings }, { count }] = await Promise.all([
     supabase.rpc("rangoli_progress", { p_event_id: eventId }),
@@ -42,11 +42,21 @@ export default async function RangoliPage() {
   // The flag itself only appears once the standings do (D26).
   const { data: comp } = await supabase
     .from("competitions")
-    .select("max_prize_places")
+    .select("id, max_prize_places")
     .eq("event_id", eventId)
     .eq("type", "judged")
     .maybeSingle();
   const places = comp?.max_prize_places ?? 3;
+
+  // How many of the top N are already sitting in the approval queue or
+  // published. Shown so the button says what pressing it will do rather
+  // than leaving the admin to guess whether they pressed it already.
+  const { count: queued } = comp
+    ? await supabase
+        .from("results")
+        .select("id", { count: "exact", head: true })
+        .eq("competition_id", comp.id)
+    : { count: 0 };
   const { data: ties } = await supabase.rpc("rangoli_ties", {
     p_event_id: eventId,
     p_places: places,
@@ -58,6 +68,8 @@ export default async function RangoliPage() {
       standings={(standings ?? []) as Standing[]}
       ties={(ties ?? []) as { place: number }[]}
       houses={count ?? 0}
+      places={places}
+      queued={queued ?? 0}
     />
   );
 }

@@ -37,7 +37,7 @@ export async function saveCompetition(payload: Payload): Promise<{ ok: true } | 
 
   if (!payload.name_ta.trim() || !payload.name_en.trim()) return { error: "A name is needed in both languages." };
   if (!payload.category_id) return { error: "Pick a group." };
-  if (payload.max_prize_places < 1 || payload.max_prize_places > 10) return { error: "Places must be between 1 and 10." };
+  if (payload.max_prize_places < 1 || payload.max_prize_places > 200) return { error: "Places must be between 1 and 200." };
   if (payload.big_prize_places > payload.max_prize_places) {
     return { error: "There cannot be more big prizes than places." };
   }

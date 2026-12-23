@@ -53,7 +53,7 @@ export function RoleHome({
         </Card>
 
         <div className="mt-4">
-          <GhostButton onClick={signOut} disabled={busy} className="w-full">
+          <GhostButton onClick={signOut} busy={busy} disabled={busy} className="w-full">
             {t.auth.signOut}
           </GhostButton>
         </div>

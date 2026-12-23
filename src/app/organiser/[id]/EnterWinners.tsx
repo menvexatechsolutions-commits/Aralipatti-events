@@ -261,7 +261,7 @@ export function EnterWinners({
             ) : null}
 
             <div className="mt-3">
-              <PrimaryButton onClick={send} disabled={busy || filled === 0}>
+              <PrimaryButton onClick={send} busy={busy} disabled={busy || filled === 0}>
                 {busy ? t.entry.sending : t.entry.sendToAdmin}
               </PrimaryButton>
             </div>

@@ -118,7 +118,7 @@ export function DonorsScreen({
                    onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </div>
           <div className="mt-4 flex gap-2">
-            <PrimaryButton onClick={save} disabled={pending}>
+            <PrimaryButton onClick={save} busy={pending} disabled={pending}>
               {pending ? t.donors.saving : t.donors.save}
             </PrimaryButton>
             <GhostButton onClick={() => { setAdding(false); setError(null); }}>{t.donors.cancel}</GhostButton>

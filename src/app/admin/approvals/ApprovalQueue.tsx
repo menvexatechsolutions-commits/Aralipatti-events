@@ -104,6 +104,7 @@ export function ApprovalQueue({
               <div className="mt-3 flex gap-2">
                 <GhostButton
                   onClick={() => run(`back-${id}`, () => sendBack(id))}
+                  busy={busy === `back-${id}`}
                   disabled={busy !== null}
                   className="flex-1 text-[12.5px]"
                 >
@@ -112,6 +113,7 @@ export function ApprovalQueue({
                 <div className="flex-1">
                   <ApproveButton
                     onClick={() => run(`ok-${id}`, () => approveCompetition(id))}
+                    busy={busy === `ok-${id}`}
                     disabled={busy !== null}
                   >
                     {busy === `ok-${id}` ? t.entry.approving : t.entry.approveAll}
@@ -175,6 +177,7 @@ export function ApprovalQueue({
                             </GhostButton>
                             <div className="flex-1">
                               <ApproveButton
+                                busy={busy === `fix-${row.id}`}
                                 disabled={busy !== null || !form.reason.trim() || !form.name.trim()}
                                 onClick={() =>
                                   run(`fix-${row.id}`, async () => {

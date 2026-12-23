@@ -128,7 +128,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
               {t.admin.cancel}
             </GhostButton>
             <div className="flex-1">
-              <PrimaryButton onClick={save} disabled={busy || !form.owner_name.trim()}>
+              <PrimaryButton onClick={save} busy={busy} disabled={busy || !form.owner_name.trim()}>
                 {busy ? t.admin.saving : t.admin.save}
               </PrimaryButton>
             </div>

@@ -36,6 +36,7 @@ from the terminal**, not just written:
 | `20261223001300_registration.sql` | applied — registration scoped to the competition's own organiser; one player, one team (D42, D45) |
 | `20261223001400_standins.sql` | applied — stand-in organisers, audited (D46–D48) |
 | `20261223001500_donations.sql` | applied — the donation book, admin-only until the admin opens it, every change logged (D55) |
+| `20261223001600_rangoli_publish.sql` | applied — up to 200 places; the top N go to the approval queue; the gift list is everyone below the cut (D57, D58) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |
 | Whole suite re-run | 10 files, **198 checks, 0 FAIL**, after the stand-in work changed shared policies |

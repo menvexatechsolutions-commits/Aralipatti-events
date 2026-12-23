@@ -177,7 +177,7 @@ export function JudgeHouses({
                 {t.admin.cancel}
               </GhostButton>
               <div className="flex-1">
-                <PrimaryButton onClick={check} disabled={busy || !form.name.trim()}>
+                <PrimaryButton onClick={check} busy={busy} disabled={busy || !form.name.trim()}>
                   {busy ? t.admin.saving : t.admin.save}
                 </PrimaryButton>
               </div>
@@ -257,6 +257,7 @@ function FinishButton({ disabled, onDone }: { disabled: boolean; onDone: () => v
         <GhostButton onClick={() => setConfirming(false)} className="flex-1">{t.admin.cancel}</GhostButton>
         <div className="flex-1">
           <PrimaryButton
+            busy={busy}
             disabled={busy || disabled}
             onClick={async () => {
               setBusy(true);

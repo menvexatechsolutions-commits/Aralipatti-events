@@ -113,7 +113,7 @@ export function LoginForm() {
       ) : null}
 
       <div className="mt-[18px]">
-        <PrimaryButton type="submit" disabled={busy || phone.length !== 10 || pin.length < PIN_LENGTH}>
+        <PrimaryButton type="submit" busy={busy} disabled={busy || phone.length !== 10 || pin.length < PIN_LENGTH}>
           {busy ? t.auth.working : t.auth.go}
         </PrimaryButton>
       </div>
