@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { supabaseSSR } from "@/lib/supabase/server";
+import { getActiveEventId } from "@/lib/db/competitions";
 import { JudgeHouses } from "./JudgeHouses";
 
 export const dynamic = "force-dynamic";
@@ -22,13 +23,20 @@ export default async function Page() {
   //
   // All three at once. Sequentially they were three round trips to the
   // database for one screen.
-  const [{ data: houses }, { data: myMarks }, { data: teams }] = await Promise.all([
+  const eventId = await getActiveEventId();
+
+  const [{ data: houses }, { data: myMarks }, { data: teams }, { data: coverage }] = await Promise.all([
     supabase
       ?.from("houses")
       .select("id, house_no, owner_name, street, status")
       .order("created_at", { ascending: false }) ?? { data: [] },
     supabase?.from("rangoli_scores").select("house_id, mark") ?? { data: [] },
     supabase?.from("judge_teams").select("id, name, submitted_at") ?? { data: [] },
+    // Which teams have been to which house. Ids only: D63 is a window
+    // through the marks policy that carries no mark.
+    eventId
+      ? supabase?.rpc("rangoli_coverage", { p_event_id: eventId }) ?? { data: [] }
+      : { data: [] },
   ]);
 
   const me = (teams ?? []).find((t) => t.id === user.judgeTeamId) ?? null;
@@ -39,6 +47,9 @@ export default async function Page() {
       submittedAt={me?.submitted_at ?? null}
       houses={houses ?? []}
       myMarks={myMarks ?? []}
+      teams={(teams ?? []).map((tm) => ({ id: tm.id as string, name: tm.name as string }))}
+      myTeamId={user.judgeTeamId}
+      coverage={(coverage ?? []) as { house_id: string; judge_team_id: string }[]}
     />
   );
 }

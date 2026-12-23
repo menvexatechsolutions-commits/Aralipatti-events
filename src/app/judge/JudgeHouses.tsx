@@ -15,16 +15,23 @@ export function JudgeHouses({
   submittedAt,
   houses,
   myMarks,
+  teams,
+  myTeamId,
+  coverage,
 }: {
   teamName: string | null;
   submittedAt: string | null;
   houses: House[];
   myMarks: { house_id: string; mark: number }[];
+  teams: { id: string; name: string }[];
+  myTeamId: string | null;
+  coverage: { house_id: string; judge_team_id: string }[];
 }) {
   const { t } = useLang();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
+  const [tab, setTab] = useState<"pending" | "done">("pending");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   // `phone` stays in the shape and is simply never filled while the
@@ -35,17 +42,38 @@ export function JudgeHouses({
   const [busy, setBusy] = useState(false);
 
   const markedIds = new Set(myMarks.map((m) => m.house_id));
-  const done = houses.filter((h) => markedIds.has(h.id)).length;
+
+  // Who has been to each house. Ids only — the mark itself never leaves
+  // the team that gave it until everyone has finished. (D63)
+  const beenByHouse = new Map<string, Set<string>>();
+  for (const c of coverage) {
+    const set = beenByHouse.get(c.house_id) ?? new Set<string>();
+    set.add(c.judge_team_id);
+    beenByHouse.set(c.house_id, set);
+  }
 
   const needle = query.trim().toLowerCase();
-  const shown = needle
-    ? houses.filter(
-        (h) =>
-          h.owner_name.toLowerCase().includes(needle) ||
-          (h.house_no ?? "").toLowerCase().includes(needle) ||
-          (h.street ?? "").toLowerCase().includes(needle),
-      )
-    : houses;
+  const matchesQuery = (h: House) =>
+    !needle ||
+    h.owner_name.toLowerCase().includes(needle) ||
+    (h.house_no ?? "").toLowerCase().includes(needle) ||
+    (h.street ?? "").toLowerCase().includes(needle);
+
+  // Two lists, because a judge standing in a street wants one question
+  // answered: which houses still need me? A house another team found and
+  // marked is exactly that, and it was buried in one long list before.
+  //
+  // A house recorded as "no kolam" is settled — there is nothing left to
+  // do with it — so it sits in Done rather than cluttering the to-do.
+  const pendingHouses = houses.filter(
+    (h) => !markedIds.has(h.id) && h.status !== "did_not_enter",
+  );
+  const doneHouses = houses.filter(
+    (h) => markedIds.has(h.id) || h.status === "did_not_enter",
+  );
+
+  const shown = (tab === "pending" ? pendingHouses : doneHouses).filter(matchesQuery);
+  const done = houses.filter((h) => markedIds.has(h.id)).length;
 
   if (!teamName) {
     return (
@@ -195,6 +223,26 @@ export function JudgeHouses({
           </div>
         ) : null}
 
+        {/* Two tabs, because a judge in a street has one question:
+            which houses still need me? */}
+        <div className="mb-3 flex gap-1.5 rounded-field bg-[#F3EADB] p-1">
+          {(["pending", "done"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`min-h-[40px] flex-1 rounded-[9px] px-3 text-[13px] font-bold transition-colors ${
+                tab === key ? "bg-card text-maroon shadow-sm" : "text-[#7A6959]"
+              }`}
+            >
+              {key === "pending" ? t.judge.tabPending : t.judge.tabDone}
+              <span className="ml-1.5 text-[11.5px] font-semibold opacity-70">
+                {key === "pending" ? pendingHouses.length : doneHouses.length}
+              </span>
+            </button>
+          ))}
+        </div>
+
         <input
           type="search"
           value={query}
@@ -206,6 +254,9 @@ export function JudgeHouses({
         <div className="flex flex-col gap-2">
           {shown.map((house) => {
             const mark = myMarks.find((m) => m.house_id === house.id);
+            const been = beenByHouse.get(house.id) ?? new Set<string>();
+            const noKolam = house.status === "did_not_enter";
+
             return (
               <Link key={house.id} href={`/judge/${house.id}`} className="block">
                 <Card>
@@ -216,7 +267,9 @@ export function JudgeHouses({
                       </p>
                       {house.street ? <p className="mt-0.5 text-[11.5px] text-muted">{house.street}</p> : null}
                     </div>
-                    {mark ? (
+                    {noKolam ? (
+                      <StatusChip tone="quiet">{t.judge.noKolamShort}</StatusChip>
+                    ) : mark ? (
                       <span className="shrink-0 rounded-full bg-[#E9F3EC] px-3 py-1 text-[13px] font-bold text-green">
                         {mark.mark}
                       </span>
@@ -224,11 +277,49 @@ export function JudgeHouses({
                       <StatusChip tone="quiet">{t.judge.notMarked}</StatusChip>
                     )}
                   </div>
+
+                  {/* Who has been here. A tick is "that team has marked
+                      this house" and nothing more — never their mark. */}
+                  {!noKolam && teams.length > 1 ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5 border-t border-line pt-2">
+                      {teams.map((tm) => {
+                        const ticked = been.has(tm.id);
+                        const mine = tm.id === myTeamId;
+                        return (
+                          <span
+                            key={tm.id}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[10.5px] font-semibold ${
+                              ticked
+                                ? "bg-[#E9F3EC] text-green"
+                                : "bg-[#F6EFE2] text-[#8D7D6E]"
+                            } ${mine ? "ring-1 ring-maroon/40" : ""}`}
+                          >
+                            <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" className="flex-none">
+                              <rect x="1.5" y="1.5" width="13" height="13" rx="3"
+                                    fill="none" stroke="currentColor" strokeWidth="1.6" />
+                              {ticked ? (
+                                <path d="M4.5 8.4l2.3 2.3 4.7-5"
+                                      fill="none" stroke="currentColor" strokeWidth="2"
+                                      strokeLinecap="round" strokeLinejoin="round" />
+                              ) : null}
+                            </svg>
+                            {mine ? t.judge.you : tm.name}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </Card>
               </Link>
             );
           })}
-          {shown.length === 0 ? <Card><p className="text-[13px] text-muted">{t.admin.empty}</p></Card> : null}
+          {shown.length === 0 ? (
+            <Card>
+              <p className="text-[13px] text-muted">
+                {tab === "pending" ? t.judge.nothingPending : t.judge.nothingDone}
+              </p>
+            </Card>
+          ) : null}
         </div>
 
         {!locked && houses.length > 0 ? (

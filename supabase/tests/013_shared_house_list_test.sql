@@ -20,6 +20,13 @@ create function pg_temp.check(label text, got text, want text) returns text lang
                    || ', expected ' || coalesce(want,'null') || ') — ' end || label
 $$;
 
+create function pg_temp.blocked(stmt text, label text) returns text language plpgsql as $$
+begin
+  execute stmt;
+  return 'FAIL — ' || label || ' (it went through)';
+exception when others then return 'PASS — ' || label;
+end $$;
+
 -- Two judge teams, two accounts.
 insert into judge_teams (id, event_id, name)
 select ('aaaa0000-0000-4000-8000-00000000000' || n)::uuid,
@@ -87,6 +94,26 @@ select pg_temp.check('team A still sees only its own mark on it',
   (select count(*)::text from rangoli_scores
     where house_id = 'dddd0000-0000-4000-8000-000000000101'), '1');
 
+-- D63: team A can see WHO has been to a house, but not what they gave.
+select pg_temp.check('team A sees that two teams have marked that house',
+  (select count(*)::text from rangoli_coverage((select id from events where is_active limit 1))
+    where house_id = 'dddd0000-0000-4000-8000-000000000101'), '2');
+
+select pg_temp.check('team A sees that only team B has marked the second house',
+  (select judge_team_id::text from rangoli_coverage((select id from events where is_active limit 1))
+    where house_id = 'dddd0000-0000-4000-8000-000000000102'),
+  'aaaa0000-0000-4000-8000-000000000002');
+
+select pg_temp.check('and nobody has been to the third house yet',
+  (select count(*)::text from rangoli_coverage((select id from events where is_active limit 1))
+    where house_id = 'dddd0000-0000-4000-8000-000000000103'), '0');
+
+-- The whole point: the window carries no mark. If a `mark` column ever
+-- appears in this function's result, this check fails and says so.
+select pg_temp.check('the coverage window carries no marks at all (D2)',
+  (select count(*)::text from information_schema.columns
+    where table_name = 'rangoli_coverage' and column_name = 'mark'), '0');
+
 reset role;
 
 
@@ -97,5 +124,14 @@ select pg_temp.check('the database holds both teams'' marks on that house',
 
 select pg_temp.check('one house, not two, for the same family',
   (select count(*)::text from houses where house_no = 'B1' and street = 'Test new street'), '1');
+
+
+set local role anon;
+
+select pg_temp.blocked(
+  $$ select * from rangoli_coverage((select id from events where is_active limit 1)) $$,
+  'a stranger cannot open the coverage window at all');
+
+reset role;
 
 rollback;
