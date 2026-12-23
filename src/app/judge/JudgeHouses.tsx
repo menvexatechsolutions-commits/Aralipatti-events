@@ -27,6 +27,8 @@ export function JudgeHouses({
 
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  // `phone` stays in the shape and is simply never filled while the
+  // field is hidden, so nothing downstream had to change. (D60)
   const [form, setForm] = useState({ phone: "", name: "", houseNo: "", street: "" });
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,13 +108,13 @@ export function JudgeHouses({
 
         {!locked && adding ? (
           <Card className="mb-3">
-            <input
-              inputMode="numeric"
-              value={form.phone}
-              onChange={(e) => { setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }); setMatches(null); }}
-              placeholder={t.judge.phone}
-              className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[16px] tracking-[1px]"
-            />
+            {/* The mobile number is hidden for now (D60). Asking a
+                stranger at their gate for a phone number before judging
+                their kolam is a worse first sentence than it looked on
+                paper. The column and every line that handles it are left
+                in place, so bringing it back is uncommenting this block.
+                Matching now rests on house number and owner name, and
+                the near-match warning below still does its job. */}
             <input
               value={form.name}
               onChange={(e) => { setForm({ ...form, name: e.target.value }); setMatches(null); }}

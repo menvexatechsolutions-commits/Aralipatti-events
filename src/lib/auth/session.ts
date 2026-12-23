@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { supabaseSSR } from "@/lib/supabase/server";
 import { isRole, type Role } from "@/lib/auth/roles";
 
@@ -21,8 +22,14 @@ export type SessionUser = {
  * The cost of reading it from the token is that a change takes effect at
  * the user's next sign-in, not instantly. Batch 1.5 closes that for the
  * paths where it matters, by having the database check the profile row.
+ *
+ * Wrapped in React's `cache`, so one request asks Supabase once however
+ * many times this is called while rendering. `auth.getUser()` is a
+ * network call, not a cookie read — it has to be, because a cookie the
+ * browser can edit is not an answer to "who is this". Calling it four
+ * times down one page was four round trips nobody needed.
  */
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const supabase = await supabaseSSR();
   if (!supabase) return null;
 
@@ -40,7 +47,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     phone: typeof meta.phone === "string" ? meta.phone : (user.email?.split("@")[0] ?? "—"),
     judgeTeamId: typeof meta.judge_team_id === "string" ? meta.judge_team_id : null,
   };
-}
+});
 
 /**
  * For API routes. Returns the user, or a Response to return as-is.

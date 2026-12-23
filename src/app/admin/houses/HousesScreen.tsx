@@ -93,20 +93,9 @@ export function HousesScreen({ houses }: { houses: House[] }) {
               onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
             />
           </div>
-          <div className="mt-3">
-            <Field
-              id="hphone"
-              label={lang === "ta" ? "கைபேசி எண் (இருந்தால்)" : "Mobile number (if they give one)"}
-              inputMode="numeric"
-              value={form.owner_phone}
-              onChange={(e) => setForm({ ...form, owner_phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
-            />
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
-              {lang === "ta"
-                ? "இது பொதுப் பக்கத்தில் காட்டப்படாது. ஒரே வீட்டை இரு குழுக்கள் இரு முறை சேர்ப்பதைத் தடுக்கவே."
-                : "Never shown publicly. It is only here so two teams cannot add the same house twice."}
-            </p>
-          </div>
+          {/* The mobile number field is hidden for now (D60). The column
+              and the code that writes it are untouched, so it comes back
+              by restoring this block. */}
 
           <div className="mt-3">
             <Field

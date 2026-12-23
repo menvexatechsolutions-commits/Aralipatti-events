@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PendingLink } from "@/components/PendingLink";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, StatusChip } from "@/components/ui";
@@ -42,7 +42,7 @@ export function AdminDashboard({
 
       <div className="flex flex-col gap-3">
         {tiles.map((tile) => (
-          <Link key={tile.href} href={tile.href} className="block">
+          <PendingLink key={tile.href} href={tile.href} className="block">
             <Card>
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -52,7 +52,7 @@ export function AdminDashboard({
                 <StatusChip tone="quiet">{tile.count}</StatusChip>
               </div>
             </Card>
-          </Link>
+          </PendingLink>
         ))}
       </div>
 
