@@ -1,9 +1,4 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-
-  "//": "The database is in Mumbai. Without this line Vercel runs the functions in Washington DC, so every query a page makes crosses the Pacific and comes back — a phone in Aralipatti was waiting on a round trip to America for each one. bom1 is Mumbai, beside the database.",
-  "regions": ["bom1"],
-
   "crons": [
     {
       "path": "/api/health",
