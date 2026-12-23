@@ -21,11 +21,12 @@ export default async function Page() {
   // nothing away: the marks are a separate table, and this team can read
   // only its own rows there. (D29, proved in 013_shared_house_list_test)
   //
-  // All three at once. Sequentially they were three round trips to the
-  // database for one screen.
+  // All at once. Sequentially these were five round trips for one
+  // screen, which on a village phone is a screen that feels broken.
   const eventId = await getActiveEventId();
 
-  const [{ data: houses }, { data: myMarks }, { data: teams }, { data: coverage }] = await Promise.all([
+  const [{ data: houses }, { data: myMarks }, { data: teams }, { data: coverage },
+         { data: allTeams }] = await Promise.all([
     supabase
       ?.from("houses")
       .select("id, house_no, owner_name, street, status")
@@ -37,6 +38,13 @@ export default async function Page() {
     eventId
       ? supabase?.rpc("rangoli_coverage", { p_event_id: eventId }) ?? { data: [] }
       : { data: [] },
+    // Every team's name. The `judge_teams` query above returns one row —
+    // a judge may read only their own, because that row carries
+    // `submitted_at`. The tick boxes need the other teams' names, so
+    // they come through a window that carries nothing else. (D66)
+    eventId
+      ? supabase?.rpc("rangoli_teams", { p_event_id: eventId }) ?? { data: [] }
+      : { data: [] },
   ]);
 
   const me = (teams ?? []).find((t) => t.id === user.judgeTeamId) ?? null;
@@ -47,7 +55,7 @@ export default async function Page() {
       submittedAt={me?.submitted_at ?? null}
       houses={houses ?? []}
       myMarks={myMarks ?? []}
-      teams={(teams ?? []).map((tm) => ({ id: tm.id as string, name: tm.name as string }))}
+      teams={(allTeams ?? []) as { id: string; name: string }[]}
       myTeamId={user.judgeTeamId}
       coverage={(coverage ?? []) as { house_id: string; judge_team_id: string }[]}
     />

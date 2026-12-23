@@ -94,6 +94,21 @@ select pg_temp.check('team A still sees only its own mark on it',
   (select count(*)::text from rangoli_scores
     where house_id = 'dddd0000-0000-4000-8000-000000000101'), '1');
 
+-- D66: team A needs team B's NAME, or the tick boxes have nothing to
+-- draw. This is what was broken: team A marked a house, and team B's
+-- list could not say so, because a judge may read only their own row.
+select pg_temp.check('team A sees both teams'' names for the tick boxes',
+  (select count(*)::text from rangoli_teams((select id from events where is_active limit 1))
+    where name like 'Test team%'), '2');
+
+select pg_temp.check('including the other team, by name',
+  (select name from rangoli_teams((select id from events where is_active limit 1))
+    where id = 'aaaa0000-0000-4000-8000-000000000002'),
+  'Test team 2');
+
+select pg_temp.check('but still only its own row, with submitted_at on it',
+  (select count(*)::text from judge_teams where name like 'Test team%'), '1');
+
 -- D63: team A can see WHO has been to a house, but not what they gave.
 select pg_temp.check('team A sees that two teams have marked that house',
   (select count(*)::text from rangoli_coverage((select id from events where is_active limit 1))
@@ -131,6 +146,10 @@ set local role anon;
 select pg_temp.blocked(
   $$ select * from rangoli_coverage((select id from events where is_active limit 1)) $$,
   'a stranger cannot open the coverage window at all');
+
+select pg_temp.blocked(
+  $$ select * from rangoli_teams((select id from events where is_active limit 1)) $$,
+  'nor the team-name window');
 
 reset role;
 
