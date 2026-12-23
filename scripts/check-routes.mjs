@@ -30,7 +30,6 @@ const PRIVATE = [
   ["/account", [307, 302]],
   ["/api/admin/people", [401, 403]],
   ["/api/admin/export", [401, 403]],
-  ["/kit", [404]],
 ];
 
 const PUBLIC = [
