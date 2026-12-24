@@ -41,6 +41,7 @@ from the terminal**, not just written:
 | `20261223001800_judge_team_names.sql` | applied — a judge may read the other teams' names, so the tick boxes have something to draw (D66) |
 | `20261223001900_judge_teams_admin.sql` | applied — the admin sets how many teams go out; removing one cannot take its marks with it (D67) |
 | `20261223002000_rangoli_publish_once.sql` | applied — one press publishes the rangoli result; the approval queue was a second walk for the same person (D69) |
+| `20261223002100_invite_all_text.sql` | applied - 12 settings seeded with the wording already on the page, so nothing moved |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |

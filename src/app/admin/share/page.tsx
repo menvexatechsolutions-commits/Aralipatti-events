@@ -52,6 +52,10 @@ export default async function SharePage() {
       values={{
         invite_eyebrow_ta: str(s.invite_eyebrow_ta),
         invite_eyebrow_en: str(s.invite_eyebrow_en),
+        invite_place_ta: str(s.invite_place_ta),
+        invite_place_en: str(s.invite_place_en),
+        invite_title_ta: str(s.invite_title_ta),
+        invite_title_en: str(s.invite_title_en),
         invite_welcome_ta: str(s.invite_welcome_ta),
         invite_welcome_en: str(s.invite_welcome_en),
         invite_heading_ta: str(s.invite_heading_ta),
@@ -60,8 +64,16 @@ export default async function SharePage() {
         invite_gift_en: str(s.invite_gift_en),
         invite_closing_ta: str(s.invite_closing_ta),
         invite_closing_en: str(s.invite_closing_en),
+        invite_donors_title_ta: str(s.invite_donors_title_ta),
+        invite_donors_title_en: str(s.invite_donors_title_en),
+        invite_donors_note_ta: str(s.invite_donors_note_ta),
+        invite_donors_note_en: str(s.invite_donors_note_en),
         invite_organiser: str(s.invite_organiser),
         invite_contact: str(s.invite_contact),
+        invite_cta_ta: str(s.invite_cta_ta),
+        invite_cta_en: str(s.invite_cta_en),
+        invite_cta_sub_ta: str(s.invite_cta_sub_ta),
+        invite_cta_sub_en: str(s.invite_cta_sub_en),
       }}
       lines={savedLines(s.invite_lines)}
     />

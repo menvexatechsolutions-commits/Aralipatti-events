@@ -176,3 +176,4 @@ Under 15 = 10–15, adult games from 16, plus *open to all* with no age limit at
 | Q8 | Knockout or league per team game | Admin, once team numbers are known |
 | Q9a | Number of prize places for rangoli and lucky circle | Admin, per competition setting |
 | Q18 | Who prints the poster carrying the QR code, and by when | To be decided |
+| D72 | Every word on the public page is the admin's: the village line, the big title, the donation headings and the winner-list button joined the ones already editable. The app keeps only its own furniture - field labels, the sign-in button, "times announced later". The editor runs in the same order as the page. |

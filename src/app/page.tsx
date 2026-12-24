@@ -43,6 +43,10 @@ export default async function HomePage() {
       settings={{
         eyebrowTa: str(settings.invite_eyebrow_ta),
         eyebrowEn: str(settings.invite_eyebrow_en),
+        placeTa: str(settings.invite_place_ta),
+        placeEn: str(settings.invite_place_en),
+        titleTa: str(settings.invite_title_ta),
+        titleEn: str(settings.invite_title_en),
         welcomeTa: str(settings.invite_welcome_ta),
         welcomeEn: str(settings.invite_welcome_en),
         headingTa: str(settings.invite_heading_ta),
@@ -51,8 +55,16 @@ export default async function HomePage() {
         giftEn: str(settings.invite_gift_en),
         closingTa: str(settings.invite_closing_ta),
         closingEn: str(settings.invite_closing_en),
+        donorsTitleTa: str(settings.invite_donors_title_ta),
+        donorsTitleEn: str(settings.invite_donors_title_en),
+        donorsNoteTa: str(settings.invite_donors_note_ta),
+        donorsNoteEn: str(settings.invite_donors_note_en),
         organiser: str(settings.invite_organiser),
         contact: str(settings.invite_contact),
+        ctaTa: str(settings.invite_cta_ta),
+        ctaEn: str(settings.invite_cta_en),
+        ctaSubTa: str(settings.invite_cta_sub_ta),
+        ctaSubEn: str(settings.invite_cta_sub_en),
       }}
     />
   );

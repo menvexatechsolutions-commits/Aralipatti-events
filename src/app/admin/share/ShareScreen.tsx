@@ -242,9 +242,23 @@ export default function ShareScreen({
         <h2 className="text-[13px] font-bold text-ink">{t.share.words}</h2>
         <p className="mt-0.5 text-[11.5px] text-muted">{t.share.wordsSub}</p>
 
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">{t.invitedit.order}</p>
+
+        {/* The fields run in the order the public page reads, so the
+            admin can hold the page in one hand and work down it. Every
+            word a villager sees is in this list; the only text left in
+            the app is its own furniture — field labels, the sign-in
+            button, "times announced later". */}
         <div className="mt-2 flex flex-col gap-3">
+          <Group>{t.invitedit.gTop}</Group>
           <Text id="invite_eyebrow_ta" label={t.invitedit.eyebrowTa} form={form} set={set} rows={1} />
           <Text id="invite_eyebrow_en" label={t.invitedit.eyebrowEn} form={form} set={set} rows={1} />
+          <Text id="invite_place_ta" label={t.invitedit.placeTa} form={form} set={set} rows={1} />
+          <Text id="invite_place_en" label={t.invitedit.placeEn} form={form} set={set} rows={1} />
+          <Text id="invite_title_ta" label={t.invitedit.titleTa} form={form} set={set} rows={1} />
+          <Text id="invite_title_en" label={t.invitedit.titleEn} form={form} set={set} rows={1} />
+
+          <Group>{t.invitedit.gBody}</Group>
           <Text id="invite_welcome_ta" label={t.share.welcomeTa} form={form} set={set} rows={3} />
           <Text id="invite_welcome_en" label={t.share.welcomeEn} form={form} set={set} rows={3} />
           <Text id="invite_heading_ta" label={t.invitedit.headingTa} form={form} set={set} rows={1} />
@@ -254,6 +268,13 @@ export default function ShareScreen({
           <Text id="invite_closing_ta" label={t.invitedit.closingTa} form={form} set={set} rows={2} />
           <Text id="invite_closing_en" label={t.invitedit.closingEn} form={form} set={set} rows={2} />
 
+          <Group sub={t.invitedit.gDonorsSub}>{t.invitedit.gDonors}</Group>
+          <Text id="invite_donors_title_ta" label={t.invitedit.donorsTitleTa} form={form} set={set} rows={1} />
+          <Text id="invite_donors_title_en" label={t.invitedit.donorsTitleEn} form={form} set={set} rows={1} />
+          <Text id="invite_donors_note_ta" label={t.invitedit.donorsNoteTa} form={form} set={set} rows={2} />
+          <Text id="invite_donors_note_en" label={t.invitedit.donorsNoteEn} form={form} set={set} rows={2} />
+
+          <Group>{t.invitedit.gContact}</Group>
           <Field id="invite_organiser" label={t.share.organiser}>
             <input
               id="invite_organiser"
@@ -273,6 +294,12 @@ export default function ShareScreen({
               className="h-11 w-full rounded-field border border-field-line bg-field px-3 text-[13.5px] tabular-nums outline-none focus:border-maroon"
             />
           </Field>
+
+          <Group>{t.invitedit.gFoot}</Group>
+          <Text id="invite_cta_ta" label={t.invitedit.ctaTa} form={form} set={set} rows={1} />
+          <Text id="invite_cta_en" label={t.invitedit.ctaEn} form={form} set={set} rows={1} />
+          <Text id="invite_cta_sub_ta" label={t.invitedit.ctaSubTa} form={form} set={set} rows={2} />
+          <Text id="invite_cta_sub_en" label={t.invitedit.ctaSubEn} form={form} set={set} rows={2} />
         </div>
 
         {error ? <p className="mt-2 text-[12.5px] font-semibold text-maroon">{error}</p> : null}
@@ -296,6 +323,18 @@ export default function ShareScreen({
         </div>
       </section>
     </AdminShell>
+  );
+}
+
+/** A quiet divider naming which part of the public page comes next. */
+function Group({ children, sub }: { children: React.ReactNode; sub?: string }) {
+  return (
+    <div className="mt-1 border-t border-[#EEDFC8] pt-2.5 first:mt-0 first:border-0 first:pt-0">
+      <p className="text-[11.5px] font-bold uppercase tracking-[0.6px] text-maroon">
+        {children}
+      </p>
+      {sub ? <p className="mt-0.5 text-[11px] text-muted">{sub}</p> : null}
+    </div>
   );
 }
 

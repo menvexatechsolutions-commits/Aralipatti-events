@@ -10,6 +10,10 @@ export type ProgrammeLine = { when: string; what: string };
 export type InviteSettings = {
   eyebrowTa?: string;
   eyebrowEn?: string;
+  placeTa?: string;
+  placeEn?: string;
+  titleTa?: string;
+  titleEn?: string;
   welcomeTa?: string;
   welcomeEn?: string;
   headingTa?: string;
@@ -18,8 +22,16 @@ export type InviteSettings = {
   giftEn?: string;
   closingTa?: string;
   closingEn?: string;
+  donorsTitleTa?: string;
+  donorsTitleEn?: string;
+  donorsNoteTa?: string;
+  donorsNoteEn?: string;
   organiser?: string;
   contact?: string;
+  ctaTa?: string;
+  ctaEn?: string;
+  ctaSubTa?: string;
+  ctaSubEn?: string;
 };
 
 /** Paise to rupees, grouped the Indian way: 1,00,000 not 100,000. */
@@ -59,11 +71,22 @@ export default function Invitation({
   const en = lang === "en";
 
   const pickS = (eng?: string, ta?: string) => (en ? eng || ta : ta || eng) ?? "";
+  // Every one of these is the admin's to write. The dictionary is only
+  // the fallback for a setting nobody has filled in yet, so a half-set-up
+  // event still reads as a poster rather than as a blank.
   const eyebrow = pickS(settings.eyebrowEn, settings.eyebrowTa) || t.invite.eyebrow;
+  const place = pickS(settings.placeEn, settings.placeTa) || t.app.place;
+  const title = pickS(settings.titleEn, settings.titleTa) || t.app.name;
   const welcome = pickS(settings.welcomeEn, settings.welcomeTa);
   const heading = pickS(settings.headingEn, settings.headingTa) || t.invite.programme;
   const gift = pickS(settings.giftEn, settings.giftTa);
   const closing = pickS(settings.closingEn, settings.closingTa);
+  const donorsTitle =
+    pickS(settings.donorsTitleEn, settings.donorsTitleTa) || t.donors.publicTitle;
+  const donorsNote =
+    pickS(settings.donorsNoteEn, settings.donorsNoteTa) || t.donors.publicThanks;
+  const cta = pickS(settings.ctaEn, settings.ctaTa) || t.invite.cta;
+  const ctaSub = pickS(settings.ctaSubEn, settings.ctaSubTa) || t.invite.ctaSub;
 
   return (
     <AppShell>
@@ -77,9 +100,9 @@ export default function Invitation({
         <p className="mt-2.5 text-[11.5px] uppercase tracking-[2px] text-[#E7B65C]">
           {eyebrow}
         </p>
-        <p className="mt-[7px] text-[15px] font-semibold text-[#F6D7A8]">{t.app.place}</p>
+        <p className="mt-[7px] text-[15px] font-semibold text-[#F6D7A8]">{place}</p>
         <h1 className="mt-0.5 text-[36px] font-bold leading-[1.15] tracking-[-0.5px]">
-          {t.app.name}
+          {title}
         </h1>
         <p className="mt-2 inline-block rounded-full border border-[#C4786F] px-4 py-1.5 text-[13px] font-semibold">
           {(en ? dates?.en : dates?.ta) || t.app.dates}
@@ -149,9 +172,9 @@ export default function Invitation({
             names and amounts only, never a phone number. (D55) */}
         {donors.open && donors.donors.length > 0 ? (
           <Card className="mt-3.5">
-            <p className="text-center text-[13px] font-bold text-ink">{t.donors.publicTitle}</p>
+            <p className="text-center text-[13px] font-bold text-ink">{donorsTitle}</p>
             <p className="mt-1 text-center text-[11px] leading-relaxed text-muted">
-              {t.donors.publicThanks}
+              {donorsNote}
             </p>
             <KolamRule className="my-2.5" />
             <ul className="flex flex-col gap-1.5">
@@ -197,12 +220,12 @@ export default function Invitation({
           href="/results"
           className="flex h-[52px] items-center justify-center gap-2 rounded-card bg-maroon text-[14.5px] font-bold text-[#FFF3DF]"
         >
-          <span>{t.invite.cta}</span>
+          <span>{cta}</span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M5 12h13M13 6l6 6-6 6" />
           </svg>
         </Link>
-        <p className="mt-2 text-center text-[10.5px] text-muted">{t.invite.ctaSub}</p>
+        <p className="mt-2 text-center text-[10.5px] text-muted">{ctaSub}</p>
 
         {/* The way in for the people running the event. A button, not a
             quiet link: an organiser arriving at 7am should see it without

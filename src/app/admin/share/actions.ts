@@ -6,9 +6,22 @@ import { supabaseSSR } from "@/lib/supabase/server";
 import { getActiveEventId } from "@/lib/db/competitions";
 import { programmeFromCompetitions } from "@/lib/invite";
 
+/**
+ * Every piece of writing on the public page, in the order it appears
+ * there. The admin edits the page from top to bottom; this list is what
+ * makes that possible, and the editor follows the same order on purpose.
+ *
+ * The app's own wording is deliberately not here: field labels, the
+ * sign-in button, "times announced later". Those are the furniture
+ * around the invitation, not the invitation.
+ */
 const TEXT_KEYS = [
   "invite_eyebrow_ta",
   "invite_eyebrow_en",
+  "invite_place_ta",
+  "invite_place_en",
+  "invite_title_ta",
+  "invite_title_en",
   "invite_welcome_ta",
   "invite_welcome_en",
   "invite_heading_ta",
@@ -17,8 +30,16 @@ const TEXT_KEYS = [
   "invite_gift_en",
   "invite_closing_ta",
   "invite_closing_en",
+  "invite_donors_title_ta",
+  "invite_donors_title_en",
+  "invite_donors_note_ta",
+  "invite_donors_note_en",
   "invite_organiser",
   "invite_contact",
+  "invite_cta_ta",
+  "invite_cta_en",
+  "invite_cta_sub_ta",
+  "invite_cta_sub_en",
 ] as const;
 
 export type InviteKey = (typeof TEXT_KEYS)[number];
