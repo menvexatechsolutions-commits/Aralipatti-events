@@ -46,10 +46,14 @@ export default function Invitation({
   lines,
   settings,
   donors = { open: false, count: 0, total: 0, donors: [] },
+  dates,
 }: {
   lines: ProgrammeLine[];
   settings: InviteSettings;
   donors?: PublicDonors;
+  /** From the event row, written out on the server. Falls back to the
+      dictionary only when there is no event at all. (D70) */
+  dates?: { ta: string; en: string };
 }) {
   const { t, lang } = useLang();
   const en = lang === "en";
@@ -78,7 +82,7 @@ export default function Invitation({
           {t.app.name}
         </h1>
         <p className="mt-2 inline-block rounded-full border border-[#C4786F] px-4 py-1.5 text-[13px] font-semibold">
-          {t.app.dates}
+          {(en ? dates?.en : dates?.ta) || t.app.dates}
         </p>
       </header>
 

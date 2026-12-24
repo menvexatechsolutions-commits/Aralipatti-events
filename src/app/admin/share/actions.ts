@@ -101,3 +101,58 @@ export async function linesFromCompetitions(): Promise<Line[]> {
     };
   });
 }
+
+/**
+ * The event's own name and dates.
+ *
+ * These are on the poster everybody reads, so they have to be the
+ * admin's. Until now the dates were a line of fixed text in the app's
+ * own wording, which meant changing the event changed nothing the
+ * village could see. (D70)
+ */
+export async function saveEvent(input: {
+  name: string;
+  start_date: string;
+  end_date: string;
+}): Promise<{ ok: true } | { error: string }> {
+  await requireRoleOrThrow("admin");
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const name = input.name.trim();
+  if (!name) return { error: "The event needs a name." };
+
+  const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (!isDate(input.start_date)) return { error: "Give a starting date." };
+  if (!isDate(input.end_date)) return { error: "Give an ending date." };
+  if (input.end_date < input.start_date) {
+    return { error: "The event cannot end before it starts." };
+  }
+
+  const eventId = await getActiveEventId();
+  if (!eventId) return { error: "No event is running." };
+
+  const { error, count } = await supabase
+    .from("events")
+    .update(
+      {
+        name,
+        start_date: input.start_date,
+        end_date: input.end_date,
+        // The year on the poster follows the date it starts, so the two
+        // can never disagree.
+        year: Number(input.start_date.slice(0, 4)),
+      },
+      { count: "exact" },
+    )
+    .eq("id", eventId);
+
+  if (error) return { error: error.message };
+  if (!count) return { error: "Nothing changed." };
+
+  revalidatePath("/");
+  revalidatePath("/admin/share");
+  revalidatePath("/results");
+  return { ok: true };
+}

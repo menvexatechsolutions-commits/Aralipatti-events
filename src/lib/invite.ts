@@ -93,3 +93,41 @@ export function programmeFromCompetitions(
   }));
 }
 
+
+/**
+ * The dates on the invitation, written out in both languages.
+ *
+ * They used to be a line of fixed text in the dictionary, which meant
+ * the admin could change the event's dates and the poster everyone
+ * reads would carry on saying the old ones. They come from the event
+ * row now. (D70)
+ *
+ * Formatted on the server, like the programme times, so a phone with its
+ * clock on the wrong continent still shows the village's dates (D38).
+ * A `date` column has no time in it, so it is read in UTC: giving it a
+ * zone is how the 15th becomes the 14th.
+ */
+export function eventDates(
+  start: string | null,
+  end: string | null,
+  lang: "ta" | "en",
+): string {
+  if (!start) return "";
+
+  const locale = lang === "ta" ? "ta-IN" : "en-IN";
+  const d1 = new Date(`${start}T00:00:00Z`);
+  const d2 = end ? new Date(`${end}T00:00:00Z`) : d1;
+
+  const day = (d: Date) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" }).format(d);
+  const monthYear = (d: Date) =>
+    new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
+
+  if (d1.getTime() === d2.getTime()) return `${day(d1)} ${monthYear(d1)}`;
+
+  // Same month: "15–16 January 2027" rather than saying January twice.
+  if (d1.getUTCMonth() === d2.getUTCMonth() && d1.getUTCFullYear() === d2.getUTCFullYear()) {
+    return `${day(d1)}\u2013${day(d2)} ${monthYear(d1)}`;
+  }
+  return `${day(d1)} ${monthYear(d1)} \u2013 ${day(d2)} ${monthYear(d2)}`;
+}

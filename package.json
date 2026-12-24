@@ -14,7 +14,8 @@
     "check:routes": "node scripts/check-routes.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
-    "clear": "node scripts/clear-event-data.mjs"
+    "clear": "node scripts/clear-event-data.mjs",
+    "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

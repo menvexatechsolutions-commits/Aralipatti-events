@@ -4,7 +4,7 @@ import {
   getPublicSettings,
 } from "@/lib/db/public";
 import Invitation from "./Invitation";
-import { programmeFromCompetitions, savedLines, str } from "@/lib/invite";
+import { eventDates, programmeFromCompetitions, savedLines, str } from "@/lib/invite";
 import { getPublicDonors } from "@/lib/db/donations";
 import type { ProgrammeLine } from "./Invitation";
 
@@ -36,6 +36,10 @@ export default async function HomePage() {
     <Invitation
       lines={lines}
       donors={donors}
+      dates={{
+        ta: eventDates(event.start_date, event.end_date, "ta"),
+        en: eventDates(event.start_date, event.end_date, "en"),
+      }}
       settings={{
         eyebrowTa: str(settings.invite_eyebrow_ta),
         eyebrowEn: str(settings.invite_eyebrow_en),

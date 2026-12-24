@@ -5,11 +5,12 @@ import { useState, useTransition } from "react";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, DashedButton, Field, GhostButton, PrimaryButton, StatusChip } from "@/components/ui";
 import { useLang } from "@/i18n/LanguageProvider";
-import { linesFromCompetitions, saveInvitation, type InviteKey, type Line } from "./actions";
+import { linesFromCompetitions, saveEvent, saveInvitation, type InviteKey, type Line } from "./actions";
 
 const BLANK: Line = { whenTa: "", whenEn: "", whatTa: "", whatEn: "" };
 
 export default function ShareScreen({
+  event,
   url,
   qr,
   values,
@@ -19,6 +20,8 @@ export default function ShareScreen({
   qr: string;
   values: Record<InviteKey, string>;
   lines: Line[];
+  /** The event's own name and dates — what the poster says. (D70) */
+  event: { name: string; start_date: string; end_date: string } | null;
 }) {
   const { t } = useLang();
   const [form, setForm] = useState(values);
@@ -48,6 +51,13 @@ export default function ShareScreen({
     });
     setSaved(false);
   }
+
+  const [ev, setEv] = useState({
+    name: event?.name ?? "",
+    start_date: event?.start_date ?? "",
+    end_date: event?.end_date ?? "",
+  });
+  const [evSaved, setEvSaved] = useState(false);
 
   const qrHref = `data:image/svg+xml;utf8,${encodeURIComponent(qr)}`;
 
@@ -98,6 +108,49 @@ export default function ShareScreen({
       {/* The lines. This is the invitation's body, and it is the admin's
           to write — the competition list is a starting point, not the
           thing itself. */}
+      {/* The name and dates on the poster. These used to be fixed text
+          inside the app, so changing the event changed nothing anybody
+          could see. (D70) */}
+      <Card className="mt-3">
+        <p className="text-[13px] font-bold text-ink">{t.invitedit.eventTitle}</p>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t.invitedit.eventSub}</p>
+
+        <div className="mt-3">
+          <Field
+            id="ev-name"
+            label={t.invitedit.eventName}
+            value={ev.name}
+            onChange={(e) => { setEv({ ...ev, name: e.target.value }); setEvSaved(false); }}
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Field
+            id="ev-from" type="date" label={t.invitedit.from} value={ev.start_date}
+            onChange={(e) => { setEv({ ...ev, start_date: e.target.value }); setEvSaved(false); }}
+          />
+          <Field
+            id="ev-to" type="date" label={t.invitedit.to} value={ev.end_date}
+            onChange={(e) => { setEv({ ...ev, end_date: e.target.value }); setEvSaved(false); }}
+          />
+        </div>
+
+        <div className="mt-3">
+          <GhostButton
+            busy={pending}
+            onClick={() =>
+              start(async () => {
+                setError(null);
+                const r = await saveEvent(ev);
+                if ("error" in r) { setError(r.error); return; }
+                setEvSaved(true);
+              })
+            }
+          >
+            {evSaved ? t.invitedit.savedShort : t.invitedit.saveEvent}
+          </GhostButton>
+        </div>
+      </Card>
+
       <section className="mt-5">
         <h2 className="text-[13px] font-bold text-ink">{t.invitedit.lines}</h2>
         <p className="mt-0.5 text-[11.5px] text-muted">{t.invitedit.linesSub}</p>

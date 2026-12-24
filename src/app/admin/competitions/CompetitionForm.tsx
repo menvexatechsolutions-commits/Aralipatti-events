@@ -40,6 +40,18 @@ export function CompetitionForm({
   const [organiserId, setOrganiserId] = useState(competition?.organiser_id ?? "");
   const [venue, setVenue] = useState(competition?.venue ?? "");
 
+  // The time shown on the public programme. Stored as an instant, typed
+  // as the village sees it: a datetime-local box takes "2027-01-15T07:00"
+  // and that is 7am in Aralipatti, so the offset is pinned to IST rather
+  // than to whatever the admin's phone thinks it is. (D71)
+  const [when, setWhen] = useState(
+    competition?.scheduled_at
+      ? new Date(competition.scheduled_at)
+          .toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" })
+          .replace(" ", "T").slice(0, 16)
+      : "",
+  );
+
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -96,7 +108,7 @@ export function CompetitionForm({
       team_format: teamFormat,
       organiser_id: organiserId || null,
       venue,
-      scheduled_at: competition?.scheduled_at ?? null,
+      scheduled_at: when ? `${when}:00+05:30` : null,
       rules_ta: competition?.rules_ta ?? null,
       rules_en: competition?.rules_en ?? null,
     });
@@ -316,6 +328,16 @@ export function CompetitionForm({
 
           <div className="mt-3">
             <Field id="venue" label={t.admin.venue} value={venue ?? ""} onChange={(e) => setVenue(e.target.value)} />
+            <div className="mt-3">
+              <Field
+                id="when"
+                type="datetime-local"
+                label={t.admin.when}
+                hint={t.admin.whenHint}
+                value={when}
+                onChange={(e) => setWhen(e.target.value)}
+              />
+            </div>
           </div>
         </Card>
 

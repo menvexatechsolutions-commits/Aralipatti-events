@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { getSessionUser } from "@/lib/auth/session";
-import { getPublicSettings } from "@/lib/db/public";
+import { getPublicSettings, getPublicEvent } from "@/lib/db/public";
 import { savedLines } from "@/lib/invite";
 import ShareScreen from "./ShareScreen";
 
@@ -21,6 +21,8 @@ export default async function SharePage() {
   // from the request. Otherwise an admin who happened to open a preview
   // deployment would print a poster whose QR points at the preview — and
   // a printed QR cannot be corrected once it is on a wall.
+  const event = await getPublicEvent();
+
   const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   let url: string;
   if (production) {
@@ -44,6 +46,7 @@ export default async function SharePage() {
 
   return (
     <ShareScreen
+      event={event ? { name: event.name, start_date: event.start_date, end_date: event.end_date } : null}
       url={url}
       qr={qr}
       values={{
