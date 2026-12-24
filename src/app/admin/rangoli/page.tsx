@@ -57,14 +57,15 @@ export default async function RangoliPage() {
     .maybeSingle();
   const places = comp?.max_prize_places ?? 3;
 
-  // How many of the top N are already sitting in the approval queue or
-  // published. Shown so the button says what pressing it will do rather
-  // than leaving the admin to guess whether they pressed it already.
+  // How many are already public. Shown so the button says what pressing
+  // it will do, rather than leaving the admin guessing whether they
+  // pressed it already. (D69)
   const { count: queued } = comp
     ? await supabase
         .from("results")
         .select("id", { count: "exact", head: true })
         .eq("competition_id", comp.id)
+        .eq("status", "published")
     : { count: 0 };
   const [{ data: ties }, { data: usage }] = await Promise.all([
     supabase.rpc("rangoli_ties", { p_event_id: eventId, p_places: places }),

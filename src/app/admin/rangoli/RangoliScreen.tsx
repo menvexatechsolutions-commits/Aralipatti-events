@@ -31,6 +31,7 @@ export default function RangoliScreen({
 }) {
   const { t } = useLang();
   const [sent, setSent] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const done = progress.filter((p) => p.submitted_at).length;
   const allIn = progress.length > 0 && done === progress.length;
@@ -44,8 +45,13 @@ export default function RangoliScreen({
     setError(null);
     setSent(null);
     const r = await publishRangoli();
+    setConfirming(false);
     if ("error" in r) { setError(r.error); return; }
-    setSent(fill(t.rangoli.sentToQueue, { n: r.written, places: r.places }));
+    setSent(
+      r.written === 0
+        ? t.rangoli.alreadyDone
+        : fill(t.rangoli.published, { n: r.written, places: r.places }),
+    );
   }
 
   return (
@@ -111,20 +117,45 @@ export default function RangoliScreen({
               ))}
             </div>
 
-            {/* Send the top N to the approval queue. Nothing goes public
-                here: it joins the same queue every other result does. */}
+            {/* One press. The admin is looking at the standings and the
+                tie warnings on this very screen, so the press is the
+                check — walking to the approval queue to confirm a list
+                they just read was a second walk, not a second pair of
+                eyes. (D69) */}
             <Card tone="warm" className="mt-3">
               <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">
                 {fill(t.rangoli.publishWhat, { n: places })}
               </p>
               {queued > 0 ? (
                 <p className="mt-1 text-[11.5px] text-muted">
-                  {fill(t.rangoli.alreadyQueued, { n: queued })}
+                  {fill(t.rangoli.alreadyPublished, { n: queued })}
                 </p>
               ) : null}
-              <div className="mt-3">
-                <PrimaryButton onClick={send}>{t.rangoli.publish}</PrimaryButton>
-              </div>
+
+              {confirming ? (
+                <>
+                  <p className="mt-3 rounded-field border border-[#E2CFB2] bg-[#FFFCF5] px-3 py-2.5 text-[12px] font-semibold leading-relaxed text-[#8A5A10]">
+                    {ties.length > 0
+                      ? t.rangoli.publishWarnTie
+                      : fill(t.rangoli.publishWarn, { n: Math.min(places, winners.length) })}
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <GhostButton onClick={() => setConfirming(false)} className="flex-1">
+                      {t.admin.cancel}
+                    </GhostButton>
+                    <div className="flex-1">
+                      <PrimaryButton onClick={send}>{t.rangoli.publishConfirm}</PrimaryButton>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-3">
+                  <PrimaryButton onClick={() => { setSent(null); setError(null); setConfirming(true); }}>
+                    {fill(t.rangoli.publish, { n: places })}
+                  </PrimaryButton>
+                </div>
+              )}
+
               {sent ? (
                 <p className="mt-2 text-[12px] font-semibold text-green">{sent}</p>
               ) : null}

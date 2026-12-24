@@ -26,6 +26,33 @@ insert into profiles (id, phone, full_name, role) values
   ('88880000-0000-4000-8000-000000000001', '9300000001', 'The admin',    'admin'),
   ('88880000-0000-4000-8000-000000000002', '9300000002', 'An organiser', 'organiser');
 
+-- Start from a known board. The live database now has real judge teams
+-- that have submitted and a house with real marks on it, and a test that
+-- reads "the fourth-placed house" has to know which houses exist. All of
+-- this is inside the transaction and rolled back, so nothing real moves.
+--
+-- Un-submitting first matters: a submitted team's marks are final, and
+-- the trigger that enforces that would refuse the seed below.
+update judge_teams set submitted_at = null
+ where event_id = (select id from events where is_active limit 1);
+
+delete from rangoli_scores
+ where house_id in (select id from houses
+                     where event_id = (select id from events where is_active limit 1));
+
+-- A published result cannot be deleted, and by now some are published
+-- for real. The guard is switched off for the length of this doomed
+-- transaction only, and switched back on immediately.
+alter table results disable trigger results_protect_published;
+
+delete from results
+ where competition_id in (select id from competitions
+                           where event_id = (select id from events where is_active limit 1));
+
+alter table results enable trigger results_protect_published;
+
+delete from houses where event_id = (select id from events where is_active limit 1);
+
 -- Six houses, marked by every judge team, with clearly different averages.
 insert into houses (id, event_id, owner_name, house_no, street)
 select ('dddd0000-0000-4000-8000-00000000000' || n)::uuid,
@@ -85,21 +112,29 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"88880000-0000-4000-8000-000000000001","role":"authenticated"}';
 
-select pg_temp.check('three houses are sent to the queue',
+select pg_temp.check('three houses are published in one press (D69)',
   (select written::text from rangoli_publish((select id from events where is_active limit 1))),
   '3');
 
-select pg_temp.check('they are waiting for approval, not public (D12)',
-  (select count(*)::text from results r
-     join competitions c on c.id = r.competition_id
-    where c.type = 'judged' and r.status = 'pending_approval'),
-  '3');
-
-select pg_temp.check('none of them is public yet',
+select pg_temp.check('and they are public, not waiting for a second press',
   (select count(*)::text from results r
      join competitions c on c.id = r.competition_id
     where c.type = 'judged' and r.status = 'published'),
+  '3');
+
+select pg_temp.check('nothing is left sitting in the approval queue',
+  (select count(*)::text from results r
+     join competitions c on c.id = r.competition_id
+    where c.type = 'judged' and r.status = 'pending_approval'),
   '0');
+
+select pg_temp.check('the admin who pressed it is on every row (D5)',
+  (select count(*)::text from results r
+     join competitions c on c.id = r.competition_id
+    where c.type = 'judged'
+      and r.approved_by = '88880000-0000-4000-8000-000000000001'
+      and r.approved_at is not null),
+  '3');
 
 select pg_temp.check('the best average is first',
   (select h.owner_name from results r
@@ -116,40 +151,17 @@ select pg_temp.check('the fourth-placed house is the first on the gift list',
   (select owner_name from rangoli_gift_list((select id from events where is_active limit 1)) limit 1),
   'Test house 4');
 
--- Running it twice must not double the queue.
-select pg_temp.check('sending it again replaces what was waiting',
+-- Pressing it twice must not double anything, and must not disturb what
+-- is already public.
+select pg_temp.check('pressing it again writes nothing new',
   (select written::text from rangoli_publish((select id from events where is_active limit 1))),
-  '3');
+  '0');
 
 select pg_temp.check('still three rows, not six',
   (select count(*)::text from results r
      join competitions c on c.id = r.competition_id
     where c.type = 'judged'),
   '3');
-
-reset role;
-
-
--- ===== a house whose place is already published is left alone =====
-update results set status = 'published',
-       approved_by = '88880000-0000-4000-8000-000000000001', approved_at = now()
- where position = 1
-   and competition_id = (select id from competitions
-                          where event_id = (select id from events where is_active limit 1)
-                            and type = 'judged');
-
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"88880000-0000-4000-8000-000000000001","role":"authenticated"}';
-
-select pg_temp.check('an approved winner is not re-queued',
-  (select written::text from rangoli_publish((select id from events where is_active limit 1))),
-  '2');
-
-select pg_temp.check('the published first place survived',
-  (select count(*)::text from results r
-     join competitions c on c.id = r.competition_id
-    where c.type = 'judged' and r.status = 'published'),
-  '1');
 
 reset role;
 
