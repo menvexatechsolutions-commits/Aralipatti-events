@@ -11,10 +11,23 @@ import { NextResponse, type NextRequest } from "next/server";
  * trusted.
  */
 
-const AREAS: Record<string, string> = {
-  "/admin": "admin",
-  "/organiser": "organiser",
-  "/judge": "judge",
+/**
+ * Who may be in each area.
+ *
+ * The admin is allowed into the organiser area as well, because on the day
+ * the admin is a person standing on the same ground: a game finishes, its
+ * organiser is holding a rope or chasing a child, and the winners need
+ * writing down now. The server action and the row-level policies already
+ * let an admin record a result; only this fence was in the way.
+ *
+ * The judge area stays judges-only. A judge screen is built around the
+ * team the signed-in person belongs to, and an admin belongs to none, so
+ * opening it to them would show an empty screen, not a useful one.
+ */
+const AREAS: Record<string, string[]> = {
+  "/admin": ["admin"],
+  "/organiser": ["organiser", "admin"],
+  "/judge": ["judge"],
 };
 
 const HOME: Record<string, string> = {
@@ -58,7 +71,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(to);
   }
 
-  if (area && role !== AREAS[area]) {
+  if (area && !AREAS[area].includes(role ?? "")) {
     // Signed in, wrong area. Send them to their own home rather than to an
     // error: on the day, a confused organiser needs their screen, not a 403.
     const to = request.nextUrl.clone();

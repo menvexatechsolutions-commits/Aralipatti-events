@@ -336,6 +336,9 @@ export const ta = {
   },
   entry: {
     myCompetitions: "என் போட்டிகள்",
+    allCompetitions: "எல்லாப் போட்டிகளும்",
+    adminSeesAll:
+      "நீங்கள் நிர்வாகி என்பதால் எல்லாப் போட்டிகளும் இங்கே தெரிகின்றன. ஏற்பாட்டாளர் வேறு வேலையில் இருக்கும்போது நீங்களே வெற்றியாளர்களைப் பதிவு செய்யலாம் — பதிவு உங்கள் பெயரில் பதிவாகும்.",
     noneAssigned: "உங்களுக்கு இன்னும் போட்டி ஒதுக்கப்படவில்லை.",
     enterWinners: "வெற்றியாளரைப் பதிவு செய்",
     place: "இடம்",
@@ -1048,6 +1051,9 @@ export const en: Dict = {
   },
   entry: {
     myCompetitions: "My competitions",
+    allCompetitions: "All competitions",
+    adminSeesAll:
+      "You are the admin, so every competition is here. If an organiser is busy you can record the winners yourself - it will be logged under your name.",
     noneAssigned: "No competitions have been assigned to you yet.",
     enterWinners: "Enter winners",
     place: "Place",

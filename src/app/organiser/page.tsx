@@ -10,28 +10,33 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (user.role !== "organiser") redirect(user.role === "admin" ? "/admin" : "/login");
+  if (user.role !== "organiser" && user.role !== "admin") redirect("/login");
+
+  // An admin on the ground is not standing in for one organiser, they are
+  // covering for whoever is busy, so they get the whole list. (D96)
+  const isAdmin = user.role === "admin";
 
   const supabase = await supabaseSSR();
 
   // Their own competitions, plus any they are standing in for. Row-level
   // security already limits what they can change, but the list is written
   // out anyway: a policy is the fence, not the instruction.
-  const { data: helping } = (await supabase
-    ?.from("competition_helpers")
-    .select("competition_id")
-    .eq("profile_id", user.id)) ?? { data: [] };
+  const { data: helping } = isAdmin
+    ? { data: [] }
+    : (await supabase
+        ?.from("competition_helpers")
+        .select("competition_id")
+        .eq("profile_id", user.id)) ?? { data: [] };
 
   const helpingIds = (helping ?? []).map((h) => h.competition_id as string);
 
   const COLUMNS =
     "id, category_id, name_ta, name_en, type, max_prize_places, big_prize_places, participation_gift, status, organiser_id, scheduled_at";
 
-  const { data: own } = (await supabase
-    ?.from("competitions")
-    .select(COLUMNS)
-    .eq("organiser_id", user.id)
-    .order("name_en")) ?? { data: [] };
+  const ownQuery = supabase?.from("competitions").select(COLUMNS).order("name_en");
+  const { data: own } = (await (isAdmin ? ownQuery : ownQuery?.eq("organiser_id", user.id))) ?? {
+    data: [],
+  };
 
   const { data: stood } = helpingIds.length
     ? (await supabase?.from("competitions").select(COLUMNS).in("id", helpingIds)) ?? { data: [] }
@@ -58,6 +63,7 @@ export default async function Page() {
 
   return (
     <OrganiserHome
+      everything={isAdmin}
       name={user.name}
       competitions={(competitions ?? []).map((c) => ({
         ...c,

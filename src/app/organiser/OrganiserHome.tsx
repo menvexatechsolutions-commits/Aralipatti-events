@@ -45,11 +45,14 @@ export function OrganiserHome({
   competitions,
   categories,
   results,
+  everything = false,
 }: {
   name: string;
   competitions: Comp[];
   categories: CategoryRow[];
   results: Result[];
+  /** True for an admin, who is looking at every competition, not their own. */
+  everything?: boolean;
 }) {
   const { t, lang } = useLang();
   const en = lang === "en";
@@ -87,20 +90,30 @@ export function OrganiserHome({
       current="/organiser"
       signOutLabel={t.nav.signOut}
       onSignOut={signOut}
-      items={[
-        { href: "/organiser", label: t.entry.myCompetitions, icon: <IconHome size={20} /> },
-        { href: "/results", label: t.nav.results, icon: <IconList size={20} /> },
-        { href: "/account", label: t.nav.account, icon: <IconPerson size={20} /> },
-      ]}
+      items={
+        everything
+          ? [
+              /* An admin came here from their own home and must be able to
+                 get back to it without the browser's back button. */
+              { href: "/admin", label: t.admin.dash, icon: <IconHome size={20} /> },
+              { href: "/organiser", label: t.entry.allCompetitions, icon: <IconList size={20} /> },
+              { href: "/account", label: t.nav.account, icon: <IconPerson size={20} /> },
+            ]
+          : [
+              { href: "/organiser", label: t.entry.myCompetitions, icon: <IconHome size={20} /> },
+              { href: "/results", label: t.nav.results, icon: <IconList size={20} /> },
+              { href: "/account", label: t.nav.account, icon: <IconPerson size={20} /> },
+            ]
+      }
     />
   );
 
   const header = (
     <HomeHeader
-      crumb={t.entry.myCompetitions}
+      crumb={everything ? t.entry.allCompetitions : t.entry.myCompetitions}
       greeting={t.hub.greeting}
       name={name}
-      role={`${t.hub.roleOrganiser} · ${t.app.place.split(",")[0]}`}
+      role={`${everything ? t.hub.roleAdmin : t.hub.roleOrganiser} · ${t.app.place.split(",")[0]}`}
       event={t.app.name}
       dates={t.app.dates}
       right={
@@ -136,6 +149,14 @@ export function OrganiserHome({
       {header}
 
       <div className="grain flex-1 px-4 pb-6 pt-4">
+        {/* Said plainly, because the admin is standing in for somebody and
+            should know that what they write goes down in their own name. */}
+        {everything ? (
+          <Card tone="warm" className="mb-[13px]">
+            <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">{t.entry.adminSeesAll}</p>
+          </Card>
+        ) : null}
+
         {/* The next job, as a sentence and a button. An organiser who has
             just finished a race should not have to find it in a list. */}
         {toRecord.length > 0 ? (
@@ -155,7 +176,7 @@ export function OrganiserHome({
           <Count n={live} label={t.hub.orgLive} tone="text-green" />
         </div>
 
-        <HomeSection>{t.hub.orgMine}</HomeSection>
+        <HomeSection>{everything ? t.entry.allCompetitions : t.hub.orgMine}</HomeSection>
 
         <div className="flex flex-col gap-[11px]">
           {competitions.map((c, i) => {

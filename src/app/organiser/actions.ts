@@ -37,8 +37,20 @@ export async function submitWinners(
     .maybeSingle();
 
   if (!competition) return { error: "That competition no longer exists." };
+
+  // A stand-in is named by the admin when the organiser cannot be there,
+  // and the screen already opens for them. This check used to ask only
+  // whether the competition was theirs, so a stand-in could fill the whole
+  // list and be refused on Send. The policies allow them; so does this now.
   if (user.role === "organiser" && competition.organiser_id !== user.id) {
-    return { error: "This competition is not yours." };
+    const { data: helping } = await supabase
+      .from("competition_helpers")
+      .select("id")
+      .eq("competition_id", competitionId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (!helping) return { error: "This competition is not yours." };
   }
 
   const cleaned = winners
