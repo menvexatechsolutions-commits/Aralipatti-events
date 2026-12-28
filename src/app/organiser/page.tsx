@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { supabaseSSR } from "@/lib/supabase/server";
 import { getCategories } from "@/lib/db/competitions";
+import { slotLabel } from "@/lib/invite";
 import { OrganiserHome } from "./OrganiserHome";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function Page() {
   const helpingIds = (helping ?? []).map((h) => h.competition_id as string);
 
   const COLUMNS =
-    "id, category_id, name_ta, name_en, type, max_prize_places, big_prize_places, participation_gift, status, organiser_id";
+    "id, category_id, name_ta, name_en, type, max_prize_places, big_prize_places, participation_gift, status, organiser_id, scheduled_at";
 
   const { data: own } = (await supabase
     ?.from("competitions")
@@ -46,7 +47,11 @@ export default async function Page() {
 
   const ids = competitions.map((c) => c.id);
   const { data: results } = ids.length
-    ? (await supabase?.from("results").select("competition_id, status").in("competition_id", ids)) ?? { data: [] }
+    ? (await supabase
+        ?.from("results")
+        .select("competition_id, status, position, free_text_name")
+        .in("competition_id", ids)
+        .order("position")) ?? { data: [] }
     : { data: [] };
 
   const categories = await getCategories();
@@ -54,7 +59,13 @@ export default async function Page() {
   return (
     <OrganiserHome
       name={user.name}
-      competitions={competitions ?? []}
+      competitions={(competitions ?? []).map((c) => ({
+        ...c,
+        // Formatted on the server, in village time, exactly as the public
+        // programme is: an organiser away from home must read the hour the
+        // game starts in Aralipatti. (D70)
+        when: c.scheduled_at ? slotLabel(c.scheduled_at as string) : null,
+      }))}
       categories={categories}
       results={results ?? []}
     />

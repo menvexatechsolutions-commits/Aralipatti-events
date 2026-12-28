@@ -56,6 +56,7 @@ export default async function Page() {
 
   return (
     <JudgeHouses
+      name={user.name}
       teamName={me?.name ?? null}
       submittedAt={me?.submitted_at ?? null}
       houses={houses ?? []}

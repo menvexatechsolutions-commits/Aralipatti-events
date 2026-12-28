@@ -165,7 +165,7 @@ export function AdminDashboard({
             icon={<IconGift />}
             tone="gold"
             count={counts.donors}
-            title={t.donors.title}
+            title={t.hub.donorsTile}
             sub={fill(t.hub.donorsSub, { amount: rupees(counts.donorTotal) })}
           />
         </HomeGrid>
@@ -186,7 +186,7 @@ export function AdminDashboard({
             icon={<IconPrint />}
             tone="maroon"
             pill="PDF"
-            title={t.export.prizeList}
+            title={t.hub.printTile}
             sub={t.hub.printSub}
           />
         </HomeGrid>

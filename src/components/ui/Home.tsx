@@ -119,7 +119,8 @@ export function HomeTodo({
         <p className="mt-[3px] text-[12.5px] leading-[1.5] text-[#6B5340]">{body}</p>
         <PendingLink
           href={href}
-          className="mt-2.5 inline-flex min-h-tap items-center gap-1.5 rounded-[10px] bg-maroon px-[13px] text-[12.5px] font-bold text-[#FFF3DF]"
+          outerClassName="mt-2.5 inline-block"
+          className="flex min-h-tap items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-maroon px-[14px] text-[13px] font-bold text-[#FFF3DF]"
         >
           {action}
           <IconArrow size={14} />
@@ -182,7 +183,7 @@ export function HomeTile({
   return (
     <PendingLink
       href={href}
-      className="block rounded-tile border border-line bg-card p-[14px] pb-[15px] shadow-[0_1px_3px_#8E24200D] active:bg-tint-warm"
+      className="h-full rounded-tile border border-line bg-card p-[14px] pb-[15px] shadow-[0_1px_3px_#8E24200D] active:bg-tint-warm"
     >
       <div className="flex items-start justify-between gap-2">
         <span className={`flex h-[42px] w-[42px] flex-none items-center justify-center rounded-[13px] ${toneClass[tone]}`}>
@@ -219,7 +220,8 @@ export function HomeHero({
   return (
     <PendingLink
       href={href}
-      className="relative col-span-2 flex items-center gap-[13px] overflow-hidden rounded-tile bg-gradient-to-br from-maroon to-[#A02C27] p-[14px] text-[#FFF3DF] shadow-[0_3px_10px_#8E242033]"
+      outerClassName="col-span-2"
+      className="flex items-center gap-[13px] overflow-hidden rounded-tile bg-gradient-to-br from-maroon to-[#A02C27] p-[14px] text-[#FFF3DF] shadow-[0_3px_10px_#8E242033]"
     >
       <KolamBloom className="pointer-events-none absolute -bottom-[18px] -right-4 opacity-[0.16]" />
       <span className="flex-none rounded-[14px] border border-[#D4867E] bg-black/15 px-[14px] py-[11px] font-latin text-[34px] font-extrabold leading-none tracking-[-1.5px]">

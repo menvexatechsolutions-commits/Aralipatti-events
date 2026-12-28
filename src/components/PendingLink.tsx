@@ -14,11 +14,11 @@ import type { ReactNode } from "react";
  * it begins, so the card that was tapped dims and grows a spinner
  * straight away — the tap is acknowledged by the thing that was tapped.
  */
-function Pending({ children }: { children: ReactNode }) {
+function Pending({ className = "", children }: { className?: string; children: ReactNode }) {
   const { pending } = useLinkStatus();
 
   return (
-    <div className={`relative transition-opacity ${pending ? "opacity-60" : ""}`}>
+    <div className={`relative transition-opacity ${className} ${pending ? "opacity-60" : ""}`}>
       {children}
       {pending ? (
         <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center">
@@ -32,18 +32,31 @@ function Pending({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * `className` styles the box the children actually sit in.
+ *
+ * `useLinkStatus` has to be read from inside the link, so there is a
+ * wrapper element between the anchor and the children. Styling the
+ * anchor therefore styled the wrong box: `flex` and `gap` landed a level
+ * above the things meant to be laid out, which drew the hero's number on
+ * top of its own heading and broke a button onto two lines. The visual
+ * classes go on the wrapper; `outerClassName` is for the few things that
+ * must stay on the anchor itself, such as its place in a grid.
+ */
 export function PendingLink({
   href,
   className = "",
+  outerClassName = "",
   children,
 }: {
   href: string;
   className?: string;
+  outerClassName?: string;
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={className}>
-      <Pending>{children}</Pending>
+    <Link href={href} className={`block ${outerClassName}`}>
+      <Pending className={className}>{children}</Pending>
     </Link>
   );
 }

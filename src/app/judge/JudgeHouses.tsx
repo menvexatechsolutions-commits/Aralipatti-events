@@ -4,13 +4,29 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
-import { RoleNav } from "@/components/RoleNav";
-import { Card, DashedButton, GhostButton, LanguageToggle, PrimaryButton, ProgressBar, StatusChip } from "@/components/ui";
+import { fill } from "@/i18n/fill";
+import {
+  AppShell,
+  Card,
+  GhostButton,
+  HomeHeader,
+  HomeNav,
+  HomeTodo,
+  PrimaryButton,
+  StatusChip,
+} from "@/components/ui";
+import {
+  IconHome,
+  IconList,
+  IconMarks,
+  IconPerson,
+} from "@/components/ui/icons";
 import { addHouse, findHouse, type Match } from "./actions";
 
 type House = { id: string; house_no: string | null; owner_name: string; street: string | null; status: string };
 
 export function JudgeHouses({
+  name,
   teamName,
   submittedAt,
   houses,
@@ -19,6 +35,7 @@ export function JudgeHouses({
   myTeamId,
   coverage,
 }: {
+  name: string;
   teamName: string | null;
   submittedAt: string | null;
   houses: House[];
@@ -77,9 +94,13 @@ export function JudgeHouses({
 
   if (!teamName) {
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-cream p-4 text-ink">
-        <Card tone="warm"><p className="text-[13px] leading-relaxed">{t.judge.noTeam}</p></Card>
-      </main>
+      <AppShell>
+        <div className="p-4">
+          <Card tone="warm">
+            <p className="text-[14px] leading-relaxed">{t.judge.noTeam}</p>
+          </Card>
+        </div>
+      </AppShell>
     );
   }
 
@@ -108,40 +129,217 @@ export function JudgeHouses({
     router.push(`/judge/${result.id}`);
   }
 
+  async function signOut() {
+    await fetch("/api/auth/sign-out", { method: "POST" });
+    window.location.assign("/login");
+  }
+
   const locked = Boolean(submittedAt);
+  // Where "the next house" goes. The judge should never have to pick one
+  // out of a list of forty to get started.
+  const nextHouse = pendingHouses[0];
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-cream text-ink">
-      <header className="bg-maroon-deep px-4 py-3 text-cream">
-        <div className="flex items-center justify-between">
-          <p className="text-[12px] opacity-80">{teamName}</p>
-          <LanguageToggle onDark />
-        </div>
-        <h1 className="mt-1.5 text-[17px] font-bold">{t.judge.houses}</h1>
-        <p className="mt-0.5 text-[12px] opacity-85">
-          {t.judge.yourProgress.replace("{done}", String(done)).replace("{total}", String(houses.length))}
-        </p>
-        <div className="mt-2">
-          <ProgressBar value={done} max={Math.max(houses.length, 1)} />
-        </div>
-      </header>
+    <AppShell>
+      <HomeHeader
+        crumb={t.rangoli.title}
+        greeting={t.hub.greeting}
+        name={name}
+        role={`${t.hub.roleJudge} · ${teamName}`}
+        event={t.hub.judgeBarTitle}
+        dates={t.hub.judgeBarSub}
+        right={
+          <p className="text-[11px] font-semibold leading-[1.3] text-[#F3C9A0]">
+            {t.hub.totalLabel}
+            <br />
+            <b className="font-latin text-[19px] font-extrabold text-[#FFF3DF]">{houses.length}</b>{" "}
+            {t.hub.housesUnit}
+          </p>
+        }
+      />
 
-      <div className="flex-1 p-4">
+      <div className="grain flex-1 px-4 pb-6 pt-4">
+        {/* How far along am I. A judge had no way of knowing before. */}
+        <section className="rounded-tile border border-line bg-card p-[14px] shadow-[0_1px_3px_#8E24200D]">
+          <div className="flex items-baseline justify-between gap-3">
+            <p>
+              <span className="font-latin text-[30px] font-extrabold leading-none tracking-[-1.2px]">
+                {done}
+              </span>{" "}
+              <span className="text-[13px] font-semibold text-muted">/ {houses.length}</span>
+            </p>
+            <p className="text-[13px] font-bold text-muted">{t.hub.judgeDone}</p>
+          </div>
+          <div className="mt-[11px] h-[11px] overflow-hidden rounded-full bg-line-soft">
+            <i
+              className="block h-full rounded-full bg-gradient-to-r from-gold to-maroon"
+              style={{ width: `${houses.length ? (done / houses.length) * 100 : 0}%` }}
+            />
+          </div>
+        </section>
+
         {locked ? (
-          <Card tone="accent" className="mb-3">
+          <Card tone="accent" className="mt-3">
             <StatusChip tone="done">{t.judge.submitted}</StatusChip>
-            <p className="mt-2 text-[12px] leading-relaxed text-[#5C4A3E]">{t.judge.waitingOthers}</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#5C4A3E]">{t.judge.waitingOthers}</p>
             {/* Adding a house used to go through even after sending: the
                 house landed on the shared list, the mark was refused, and
                 it dropped out of the standings without a word. The
                 database refuses both now (D73), so the way back is a
                 person, and this line says who. */}
-            <p className="mt-1.5 text-[12px] leading-relaxed text-[#5C4A3E]">{t.judge.lockedAdd}</p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#5C4A3E]">{t.judge.lockedAdd}</p>
+          </Card>
+        ) : nextHouse ? (
+          <div className="mt-3">
+            <HomeTodo
+              icon={<IconMarks size={19} />}
+              title={fill(t.hub.judgeNextTitle, { n: pendingHouses.length })}
+              body={t.hub.judgeNextBody}
+              action={t.hub.nextHouse}
+              href={`/judge/${nextHouse.id}`}
+            />
+          </div>
+        ) : houses.length > 0 ? (
+          <Card tone="good" className="mt-3">
+            <h2 className="text-[15px] font-extrabold">{t.hub.judgeAllDone}</h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-[#3D5744]">{t.hub.judgeAllDoneBody}</p>
           </Card>
         ) : null}
 
+        {/* Two tabs, because a judge in a street has one question:
+            which houses still need me? */}
+        <div className="mt-[18px] flex gap-2">
+          {(["pending", "done"] as const).map((key) => {
+            const on = tab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`flex-1 rounded-[12px] border px-1.5 py-[11px] text-[13.5px] font-bold leading-[1.25] transition-colors ${
+                  on
+                    ? "border-maroon bg-maroon text-[#FFF3DF]"
+                    : "border-field-line bg-card text-muted"
+                }`}
+              >
+                <b className="block font-latin text-[19px] font-extrabold leading-[1.1]">
+                  {key === "pending" ? pendingHouses.length : doneHouses.length}
+                </b>
+                {key === "pending" ? t.judge.tabPending : t.judge.tabDone}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative mt-[11px]">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="#8A7868"
+            strokeWidth="2"
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.judge.searchHouse}
+            aria-label={t.judge.searchHouse}
+            className="h-12 w-full rounded-[12px] border border-field-line bg-field pl-10 pr-3.5 text-[15px] outline-none focus:border-maroon"
+          />
+        </div>
+
+        <div className="mt-3 flex flex-col gap-[9px]">
+          {shown.map((house) => {
+            const mark = myMarks.find((m) => m.house_id === house.id);
+            const been = beenByHouse.get(house.id) ?? new Set<string>();
+            const noKolam = house.status === "did_not_enter";
+
+            return (
+              <Link
+                key={house.id}
+                href={`/judge/${house.id}`}
+                className="flex items-center gap-3 rounded-card border border-line bg-card p-[13px] shadow-[0_1px_3px_#8E24200D] active:bg-tint-warm"
+              >
+                <span
+                  className={`flex h-[46px] w-[46px] flex-none items-center justify-center rounded-[12px] font-latin text-[15px] font-extrabold ${
+                    mark ? "bg-green-pale text-green" : "bg-rose-pale text-maroon"
+                  }`}
+                >
+                  {house.house_no ? house.house_no : <IconHome size={20} />}
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-bold leading-[1.25]">
+                    {house.owner_name}
+                  </span>
+                  {house.street ? (
+                    <span className="mt-0.5 block truncate text-[12.5px] text-muted">{house.street}</span>
+                  ) : null}
+
+                  {/* Who has been here. A tick is "that team has marked
+                      this house" and nothing more — never their mark. */}
+                  {!noKolam && teams.length > 1 ? (
+                    <span className="mt-[7px] flex flex-wrap gap-1.5">
+                      {teams.map((tm) => {
+                        const ticked = been.has(tm.id);
+                        const mine = tm.id === myTeamId;
+                        return (
+                          <span
+                            key={tm.id}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-[3px] text-[11px] font-bold ${
+                              ticked
+                                ? "border-[#C6E0CE] bg-green-pale text-green"
+                                : mine
+                                  ? "border-[#E8D4AE] bg-tint text-maroon"
+                                  : "border-line bg-field text-muted"
+                            }`}
+                          >
+                            {ticked ? (
+                              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+                                <path d="m5 12.5 4.5 4.5L19 7" />
+                              </svg>
+                            ) : null}
+                            {mine ? t.judge.you : tm.name}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  ) : null}
+                </span>
+
+                {noKolam ? (
+                  <StatusChip tone="quiet">{t.judge.noKolamShort}</StatusChip>
+                ) : mark ? (
+                  <span className="flex-none font-latin text-[22px] font-extrabold text-green">
+                    {mark.mark}
+                  </span>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#C3B3A2" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="flex-none">
+                    <path d="m9 5 7 7-7 7" />
+                  </svg>
+                )}
+              </Link>
+            );
+          })}
+
+          {shown.length === 0 ? (
+            <Card>
+              <p className="text-[13.5px] text-muted">
+                {tab === "pending" ? t.judge.nothingPending : t.judge.nothingDone}
+              </p>
+            </Card>
+          ) : null}
+        </div>
+
         {!locked && adding ? (
-          <Card className="mb-3">
+          <Card className="mt-3">
             {/* The mobile number is hidden for now (D60). Asking a
                 stranger at their gate for a phone number before judging
                 their kolam is a worse first sentence than it looked on
@@ -153,26 +351,26 @@ export function JudgeHouses({
               value={form.name}
               onChange={(e) => { setForm({ ...form, name: e.target.value }); setMatches(null); }}
               placeholder={t.judge.ownerName}
-              className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
+              className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
             />
             <div className="mt-2 flex gap-2">
               <input
                 value={form.houseNo}
                 onChange={(e) => setForm({ ...form, houseNo: e.target.value })}
                 placeholder={t.judge.houseNo}
-                className="min-h-tap w-1/2 rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px]"
+                className="min-h-tap w-1/2 rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
               />
               <input
                 value={form.street}
                 onChange={(e) => setForm({ ...form, street: e.target.value })}
                 placeholder={t.judge.street}
-                className="min-h-tap w-1/2 rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px]"
+                className="min-h-tap w-1/2 rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
               />
             </div>
 
             {matches && matches.length > 0 ? (
               <div className="mt-3 rounded-field border border-[#E2CFB2] bg-[#FFFCF5] p-3">
-                <p className="text-[12px] font-semibold text-[#8A5A10]">
+                <p className="text-[13px] font-semibold text-[#8A5A10]">
                   {matches[0].certainty === "exact" ? t.judge.alreadyThere : t.judge.similarName}
                 </p>
                 <div className="mt-2 flex flex-col gap-1.5">
@@ -180,12 +378,12 @@ export function JudgeHouses({
                     <Link
                       key={m.id}
                       href={`/judge/${m.id}`}
-                      className="flex items-center justify-between rounded-field bg-card px-3 py-2"
+                      className="flex min-h-tap items-center justify-between rounded-field bg-card px-3 py-2"
                     >
-                      <span className="truncate text-[13px] font-semibold">
+                      <span className="truncate text-[14px] font-semibold">
                         {m.house_no ? `${m.house_no} · ` : ""}{m.owner_name}
                       </span>
-                      <span className="shrink-0 text-[11px] font-semibold text-maroon">{t.judge.openIt} →</span>
+                      <span className="shrink-0 text-[12px] font-semibold text-maroon">{t.judge.openIt} →</span>
                     </Link>
                   ))}
                 </div>
@@ -194,7 +392,7 @@ export function JudgeHouses({
                     type="button"
                     onClick={create}
                     disabled={busy}
-                    className="mt-2.5 w-full rounded-field border border-dashed border-gold px-3 py-2 text-[12px] font-semibold text-[#8A5A10]"
+                    className="mt-2.5 min-h-tap w-full rounded-field border border-dashed border-gold px-3 py-2 text-[13px] font-semibold text-[#8A5A10]"
                   >
                     {t.judge.stillAdd}
                   </button>
@@ -203,7 +401,7 @@ export function JudgeHouses({
             ) : null}
 
             {error ? (
-              <p role="alert" className="mt-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12px] text-[#8E2420]">
+              <p role="alert" className="mt-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[13px] text-[#8E2420]">
                 {error}
               </p>
             ) : null}
@@ -222,121 +420,36 @@ export function JudgeHouses({
         ) : null}
 
         {!locked && !adding ? (
-          <div className="mb-3">
-            <DashedButton onClick={() => { setAdding(true); setMatches(null); }}>
-              + {t.judge.addHouse}
-            </DashedButton>
-          </div>
+          <button
+            type="button"
+            onClick={() => { setAdding(true); setMatches(null); }}
+            className="mt-[13px] flex min-h-tap w-full items-center justify-center gap-2.5 rounded-card border-[1.6px] border-dashed border-field-line bg-[#FFFDF8] px-4 py-[15px] text-[14.5px] font-bold text-maroon"
+          >
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            {t.hub.notOnList}
+          </button>
         ) : null}
-
-        {/* Two tabs, because a judge in a street has one question:
-            which houses still need me? */}
-        <div className="mb-3 flex gap-1.5 rounded-field bg-[#F3EADB] p-1">
-          {(["pending", "done"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={`min-h-[40px] flex-1 rounded-[9px] px-3 text-[13px] font-bold transition-colors ${
-                tab === key ? "bg-card text-maroon shadow-sm" : "text-[#7A6959]"
-              }`}
-            >
-              {key === "pending" ? t.judge.tabPending : t.judge.tabDone}
-              <span className="ml-1.5 text-[11.5px] font-semibold opacity-70">
-                {key === "pending" ? pendingHouses.length : doneHouses.length}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t.judge.searchHouse}
-          className="min-h-tap mb-3 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
-        />
-
-        <div className="flex flex-col gap-2">
-          {shown.map((house) => {
-            const mark = myMarks.find((m) => m.house_id === house.id);
-            const been = beenByHouse.get(house.id) ?? new Set<string>();
-            const noKolam = house.status === "did_not_enter";
-
-            return (
-              <Link key={house.id} href={`/judge/${house.id}`} className="block">
-                <Card>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-[14.5px] font-bold">
-                        {house.house_no ? `${house.house_no} · ` : ""}{house.owner_name}
-                      </p>
-                      {house.street ? <p className="mt-0.5 text-[11.5px] text-muted">{house.street}</p> : null}
-                    </div>
-                    {noKolam ? (
-                      <StatusChip tone="quiet">{t.judge.noKolamShort}</StatusChip>
-                    ) : mark ? (
-                      <span className="shrink-0 rounded-full bg-[#E9F3EC] px-3 py-1 text-[13px] font-bold text-green">
-                        {mark.mark}
-                      </span>
-                    ) : (
-                      <StatusChip tone="quiet">{t.judge.notMarked}</StatusChip>
-                    )}
-                  </div>
-
-                  {/* Who has been here. A tick is "that team has marked
-                      this house" and nothing more — never their mark. */}
-                  {!noKolam && teams.length > 1 ? (
-                    <div className="mt-2 flex flex-wrap gap-1.5 border-t border-line pt-2">
-                      {teams.map((tm) => {
-                        const ticked = been.has(tm.id);
-                        const mine = tm.id === myTeamId;
-                        return (
-                          <span
-                            key={tm.id}
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[10.5px] font-semibold ${
-                              ticked
-                                ? "bg-[#E9F3EC] text-green"
-                                : "bg-[#F6EFE2] text-[#8D7D6E]"
-                            } ${mine ? "ring-1 ring-maroon/40" : ""}`}
-                          >
-                            <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" className="flex-none">
-                              <rect x="1.5" y="1.5" width="13" height="13" rx="3"
-                                    fill="none" stroke="currentColor" strokeWidth="1.6" />
-                              {ticked ? (
-                                <path d="M4.5 8.4l2.3 2.3 4.7-5"
-                                      fill="none" stroke="currentColor" strokeWidth="2"
-                                      strokeLinecap="round" strokeLinejoin="round" />
-                              ) : null}
-                            </svg>
-                            {mine ? t.judge.you : tm.name}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </Card>
-              </Link>
-            );
-          })}
-          {shown.length === 0 ? (
-            <Card>
-              <p className="text-[13px] text-muted">
-                {tab === "pending" ? t.judge.nothingPending : t.judge.nothingDone}
-              </p>
-            </Card>
-          ) : null}
-        </div>
 
         {!locked && houses.length > 0 ? (
           <div className="mt-5">
             <FinishButton disabled={pending} onDone={() => startTransition(() => router.refresh())} />
           </div>
         ) : null}
-
-        <RoleNav home="/judge" />
       </div>
-    </main>
+
+      <HomeNav
+        current="/judge"
+        signOutLabel={t.nav.signOut}
+        onSignOut={signOut}
+        items={[
+          { href: "/judge", label: t.judge.houses, icon: <IconHome size={20} /> },
+          { href: "/results", label: t.nav.results, icon: <IconList size={20} /> },
+          { href: "/account", label: t.nav.account, icon: <IconPerson size={20} /> },
+        ]}
+      />
+    </AppShell>
   );
 }
 
