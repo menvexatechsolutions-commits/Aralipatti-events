@@ -156,3 +156,56 @@ export async function submitTeam(): Promise<{ ok: true } | { error: string }> {
   revalidatePath("/admin");
   return { ok: true };
 }
+
+/**
+ * Fixing a house a judge has just added and mistyped.
+ *
+ * Allowed only while no team has marked it, and only while this team is
+ * still out. Both rules live in the database (D81); this is the screen
+ * asking politely.
+ *
+ * The moment any mark lands the house stops belonging to whoever typed
+ * it first and starts belonging to every team, so from then on it is the
+ * admin's to correct. One edit there reaches every judge's list and the
+ * public page at once, because a result points at the house rather than
+ * holding a copy of the name.
+ */
+export async function fixHouse(input: {
+  id: string;
+  name: string;
+  houseNo: string;
+  street: string;
+}): Promise<{ ok: true } | { error: string }> {
+  await requireRoleOrThrow("judge");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const name = input.name.trim();
+  if (!name) return { error: "An owner's name is needed." };
+
+  // RLS refuses a write by changing no rows rather than by raising, so
+  // the count is the only honest way to know whether it happened.
+  const { error, count } = await supabase
+    .from("houses")
+    .update(
+      {
+        owner_name: name,
+        house_no: input.houseNo.trim() || null,
+        street: input.street.trim() || null,
+      },
+      { count: "exact" },
+    )
+    .eq("id", input.id);
+
+  if (error) {
+    if (error.code === "23505") return { error: "Another house already has that door number." };
+    return { error: error.message };
+  }
+  if (!count) {
+    return { error: "A team has already marked this house, so only the admin can change it now." };
+  }
+
+  revalidatePath("/judge");
+  revalidatePath(`/judge/${input.id}`);
+  return { ok: true };
+}

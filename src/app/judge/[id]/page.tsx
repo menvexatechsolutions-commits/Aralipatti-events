@@ -15,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const { data: house } = (await supabase
     ?.from("houses")
-    .select("id, house_no, owner_name, street, status")
+    .select("id, event_id, house_no, owner_name, street, status")
     .eq("id", id)
     .maybeSingle()) ?? { data: null };
 
@@ -28,6 +28,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .eq("house_id", id)
     .maybeSingle()) ?? { data: null };
 
+  // Has anybody been here yet? A judge may correct a house only while
+  // the answer is no (D81). Counted through the admin-free window
+  // function so a judge is never shown another team's mark.
+  const { data: been } = (await supabase
+    ?.rpc("rangoli_coverage", { p_event_id: house.event_id })) ?? { data: [] };
+  const markedByAnyone = ((been ?? []) as { house_id: string }[]).some(
+    (c) => c.house_id === id,
+  );
+
   const { data: team } = (await supabase
     ?.from("judge_teams")
     .select("submitted_at")
@@ -39,6 +48,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       house={house}
       existing={mine?.mark ?? null}
       locked={Boolean(team?.submitted_at)}
+      fixable={!markedByAnyone && !team?.submitted_at}
     />
   );
 }

@@ -81,10 +81,13 @@ export async function removeHouse(id: string) {
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
 
-  // Refused once a judge has marked it, by the foreign key. Deleting a
-  // house mid-judging would silently drop somebody's marks.
+  // This used to claim the foreign key refused it. The key was `on
+  // delete cascade`, so the delete went through and took every team's
+  // marks with it, quietly, while the screen said it had been refused
+  // (D82). It is genuinely refused now, and the database writes the
+  // sentence: which house, how many marks, how many teams.
   const { error } = await supabase.from("houses").delete().eq("id", id);
-  if (error) return { error: "This house already has marks against it, so it cannot be removed." };
+  if (error) return { error: error.message };
 
   revalidatePath("/admin/houses");
   revalidatePath("/admin");
