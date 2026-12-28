@@ -46,6 +46,15 @@ export type TiedHouse = {
   tiebreak: number | null;
 };
 
+/** A judge, and the team they walk with today. */
+export type JudgeRow = {
+  id: string;
+  full_name: string;
+  phone: string;
+  judge_team_id: string | null;
+  is_active: boolean;
+};
+
 export type Standing = {
   house_id: string;
   house_no: string | null;
@@ -62,7 +71,7 @@ export default async function RangoliPage() {
 
   const supabase = await supabaseSSR();
   const eventId = await getActiveEventId();
-  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} tied={[]} numbering="skip" />;
+  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} tied={[]} judges={[]} numbering="skip" />;
 
   const [{ data: progress }, { data: standings }, { count }] = await Promise.all([
     supabase.rpc("rangoli_progress", { p_event_id: eventId }),
@@ -105,6 +114,14 @@ export default async function RangoliPage() {
     supabase.from("settings").select("value").eq("key", "rangoli_tie_numbering").maybeSingle(),
   ]);
 
+  // Who can be put in a team. Judges only: a team is a sheet and a pen,
+  // not a rank, but the database keeps a team for judges alone. (D99)
+  const { data: judges } = await supabase
+    .from("profiles")
+    .select("id, full_name, phone, judge_team_id, is_active")
+    .eq("role", "judge")
+    .order("full_name");
+
   return (
     <RangoliScreen
       progress={(progress ?? []) as TeamProgress[]}
@@ -116,6 +133,7 @@ export default async function RangoliPage() {
       usage={(usage ?? []) as TeamUsage[]}
       breakdown={(breakdown ?? []) as BreakdownRow[]}
       tied={(tied ?? []) as TiedHouse[]}
+      judges={(judges ?? []) as JudgeRow[]}
       numbering={numbering?.value === "dense" ? "dense" : "skip"}
     />
   );

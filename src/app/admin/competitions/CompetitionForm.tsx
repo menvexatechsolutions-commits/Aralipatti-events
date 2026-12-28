@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
+import { fill } from "@/i18n/fill";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, Field, PrimaryButton, Stepper } from "@/components/ui";
 import type { CategoryRow, CompetitionRow, PersonRow } from "@/lib/db/competitions";
-import { saveCompetition } from "./actions";
+import { deleteCompetition, saveCompetition } from "./actions";
 
 type Kind = "kids" | "men" | "women" | "open";
 
@@ -22,6 +23,7 @@ export function CompetitionForm({
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
+  const [removing, setRemoving] = useState(false);
 
   const current = competition ? categories.find((c) => c.id === competition.category_id) : null;
 
@@ -383,6 +385,60 @@ export function CompetitionForm({
           >
             {t.reg.title} →
           </Link>
+        ) : null}
+
+        {/* The way out of a competition added by mistake. Without it the
+            only thing left to try is moving it to another group, which
+            walks into whatever is already there under the same name. The
+            database refuses to remove one that has results, and says so.
+            Asked by name first: this list is twenty-two long and the rows
+            all look alike. */}
+        {competition ? (
+          removing ? (
+            <Card tone="warm">
+              <p className="text-[13px] font-bold text-ink">
+                {fill(t.admin.removeCompAsk, {
+                  name: lang === "ta" ? competition.name_ta : competition.name_en,
+                })}
+              </p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[#5C4A3E]">
+                {t.admin.removeCompWhat}
+              </p>
+              <div className="mt-2.5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setBusy(true);
+                    const r = await deleteCompetition(competition.id);
+                    setBusy(false);
+                    if (r && "error" in r) {
+                      setError(r.error);
+                      setRemoving(false);
+                    }
+                  }}
+                  disabled={busy}
+                  className="min-h-tap flex-1 rounded-btn bg-maroon px-3 text-[13px] font-bold text-white disabled:opacity-60"
+                >
+                  {t.admin.removeCompDo}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRemoving(false)}
+                  className="min-h-tap flex-1 rounded-btn border border-field-line bg-white px-3 text-[13px] font-semibold text-ink"
+                >
+                  {t.admin.keepIt}
+                </button>
+              </div>
+            </Card>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setRemoving(true)}
+              className="flex h-12 items-center justify-center rounded-btn border border-field-line bg-white text-[13px] font-semibold text-muted"
+            >
+              {t.admin.removeComp}
+            </button>
+          )
         ) : null}
 
         <p className="pb-4 text-center text-[11px] text-muted">

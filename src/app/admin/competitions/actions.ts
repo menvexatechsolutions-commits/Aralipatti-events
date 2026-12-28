@@ -62,9 +62,16 @@ export async function saveCompetition(payload: Payload): Promise<{ ok: true } | 
     rules_en: payload.rules_en?.trim() || null,
   };
 
+  // One game of one name per group. Moving "Frog race" from the boys
+  // group to the girls group walks into the girls' own frog race, and the
+  // database says so in a sentence with a constraint name in it. Asked
+  // here first, so the answer names the game and the group instead.
+  const clash = await nameClash(supabase, payload);
+  if (clash) return { error: clash };
+
   if (payload.id) {
     const { error } = await supabase.from("competitions").update(row).eq("id", payload.id);
-    if (error) return { error: error.message };
+    if (error) return { error: duplicateMessage(error, payload.name_en) };
   } else {
     const eventId = await getActiveEventId();
     if (!eventId) return { error: "No active event." };
@@ -73,7 +80,7 @@ export async function saveCompetition(payload: Payload): Promise<{ ok: true } | 
       // The unique index on (event, category, English name) catches a
       // duplicate added by two people at once, which a form cannot.
       if (error.code === "23505") return { error: "That competition already exists in this group." };
-      return { error: error.message };
+      return { error: duplicateMessage(error, payload.name_en) };
     }
   }
 
@@ -94,4 +101,46 @@ export async function deleteCompetition(id: string): Promise<{ ok: true } | { er
 
   revalidatePath("/admin/competitions");
   redirect("/admin/competitions");
+}
+
+
+type Db = NonNullable<Awaited<ReturnType<typeof supabaseSSR>>>;
+
+/**
+ * Is there already a game of this name in this group?
+ *
+ * Two of the same name in one group would be unreadable on the public
+ * programme anyway, so the rule is right. What was wrong was being told
+ * about it in the database's words.
+ */
+async function nameClash(
+  supabase: Db,
+  payload: Pick<Payload, "id" | "name_en" | "name_ta" | "category_id">,
+): Promise<string | null> {
+  const eventId = await getActiveEventId();
+  if (!eventId) return null;
+
+  let query = supabase
+    .from("competitions")
+    .select("id, name_ta, categories ( name_ta, name_en )")
+    .eq("event_id", eventId)
+    .eq("category_id", payload.category_id)
+    .eq("name_en", payload.name_en.trim());
+
+  if (payload.id) query = query.neq("id", payload.id);
+
+  const { data } = await query.limit(1).maybeSingle();
+  if (!data) return null;
+
+  const group =
+    (data.categories as unknown as { name_en?: string } | null)?.name_en ?? "that group";
+  return `There is already a "${payload.name_en.trim()}" in ${group}. Give this one a different name, or pick another group.`;
+}
+
+/** The same thing said again, in case two admins save at the same moment. */
+function duplicateMessage(error: { code?: string; message: string }, name: string): string {
+  if (error.code === "23505") {
+    return `There is already a "${name.trim()}" in that group. Give this one a different name, or pick another group.`;
+  }
+  return error.message;
 }

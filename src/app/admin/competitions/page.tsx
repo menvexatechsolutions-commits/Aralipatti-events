@@ -19,7 +19,7 @@ export default async function Page() {
     <CompetitionList
       competitions={competitions}
       categories={categories}
-      organisers={people.filter((p) => p.role === "organiser" || p.role === "admin")}
+      organisers={people.filter((p) => (p.role === "organiser" || p.role === "admin") && p.is_active)}
     />
   );
 }

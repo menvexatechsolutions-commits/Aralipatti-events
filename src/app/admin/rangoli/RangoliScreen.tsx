@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton } from "@/components/ui";
-import type { BreakdownRow, Standing, TeamProgress, TeamUsage, TiedHouse } from "./page";
+import type { BreakdownRow, JudgeRow, Standing, TeamProgress, TeamUsage, TiedHouse } from "./page";
 import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam, setTiebreak, clearTiebreak, setTieNumbering } from "./actions";
 import { Card as UiCard, DashedButton, GhostButton } from "@/components/ui";
 
@@ -22,8 +24,10 @@ export default function RangoliScreen({
   usage,
   breakdown,
   tied,
+  judges,
   numbering,
 }: {
+  judges: JudgeRow[];
   progress: TeamProgress[];
   standings: Standing[];
   ties: { place: number }[];
@@ -66,7 +70,7 @@ export default function RangoliScreen({
       back="/admin"
       sub={fill(t.rangoli.houses, { n: houses })}
     >
-      <JudgeTeams usage={usage} />
+      <JudgeTeams usage={usage} judges={judges} />
 
       {/* Where each team is. Counts only — never a mark. */}
       <section className="mt-4">
@@ -254,7 +258,7 @@ function HouseRow({
  * it, and says which — so the only thing that can go is a team that was
  * never used, which is exactly the one you want to go.
  */
-function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
+function JudgeTeams({ usage, judges }: { usage: TeamUsage[]; judges: JudgeRow[] }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState("");
@@ -321,7 +325,6 @@ function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
                         <p className="truncate text-[13.5px] font-bold text-ink">{tm.name}</p>
                         <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
                           {fill(t.rangoli.teamMarks, { n: tm.marks })}
-                          {tm.members ? ` · ${tm.members}` : ""}
                           {tm.submitted_at ? ` · ${t.rangoli.sent}` : ""}
                         </p>
                       </div>
@@ -350,6 +353,14 @@ function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
                         {tm.marks > 0 ? t.rangoli.cannotRemoveMarks : t.rangoli.cannotRemoveStaffed}
                       </p>
                     ) : null}
+
+                    <TeamMembers
+                      teamId={tm.id}
+                      teamName={tm.name}
+                      judges={judges}
+                      allTeams={usage}
+                      onError={setError}
+                    />
                   </>
                 )}
               </div>
@@ -380,6 +391,135 @@ function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
         </div>
       ) : null}
     </UiCard>
+  );
+}
+
+/**
+ * Who walks with this team.
+ *
+ * A judge is not a rank. It is somebody holding a sheet for one of the
+ * teams, and who holds which sheet is settled on the morning, by the
+ * admin, standing beside them. So it is done here, where the teams are
+ * made, rather than on an accounts screen somewhere else.
+ *
+ * Nothing is typed. The admin picks a name from the list and presses
+ * once. Names are the thing people get wrong under pressure, and a
+ * mistyped one here would make a second account for somebody who already
+ * had one. The list says which team each person is in now, so nobody is
+ * taken out of a team without it being on screen first.
+ *
+ * Somebody with no account at all is still made on the people screen -
+ * that needs a phone number and hands back a PIN, which is a different
+ * job from arranging teams on the morning. The link is right here.
+ */
+function TeamMembers({
+  teamId,
+  teamName,
+  judges,
+  allTeams,
+  onError,
+}: {
+  teamId: string;
+  teamName: string;
+  judges: JudgeRow[];
+  allTeams: TeamUsage[];
+  onError: (message: string | null) => void;
+}) {
+  const { t } = useLang();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState("");
+
+  const mine = judges.filter((j) => j.judge_team_id === teamId);
+  const others = judges.filter((j) => j.judge_team_id !== teamId);
+  const teamNames = new Map(allTeams.map((x) => [x.id, x.name]));
+
+  /** "Bala - now in Team B", so a move is never a surprise. */
+  function describe(j: JudgeRow): string {
+    const where = j.judge_team_id ? (teamNames.get(j.judge_team_id) ?? "") : "";
+    return where ? `${j.full_name} · ${fill(t.rangoli.nowIn, { team: where })}` : j.full_name;
+  }
+
+  async function move() {
+    if (!picked) return;
+    setBusy(true);
+    onError(null);
+    const r = await fetch("/api/admin/judge-team", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile_id: picked, team_id: teamId }),
+    });
+    const body = await r.json().catch(() => null);
+    setBusy(false);
+
+    if (!r.ok || !body?.ok) {
+      onError(
+        body?.error === "would_strand"
+          ? fill(t.rangoli.wouldStrand, { team: String(body.team ?? ""), n: Number(body.marks ?? 0) })
+          : t.rangoli.moveFailed,
+      );
+      return;
+    }
+
+    setPicked("");
+    router.refresh();
+  }
+
+  return (
+    <div className="mt-2 border-t border-[#EEDFC8] pt-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-muted">
+          {mine.length ? mine.map((j) => j.full_name).join(", ") : t.rangoli.noMembers}
+        </p>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          className="shrink-0 text-[11px] font-semibold text-maroon underline"
+        >
+          {open ? t.rangoli.doneMembers : t.rangoli.manageMembers}
+        </button>
+      </div>
+
+      {open ? (
+        <div className="mt-2.5">
+          {others.length ? (
+            <>
+              <p className="text-[11px] font-bold text-ink">{t.rangoli.moveInto}</p>
+              {/* The picker gets its own row. Beside a long Tamil button
+                  label it would be squeezed to a chevron. */}
+              <div className="mt-1.5 flex flex-col gap-2">
+                <select
+                  value={picked}
+                  onChange={(e) => setPicked(e.target.value)}
+                  aria-label={t.rangoli.moveInto}
+                  className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 text-[14px]"
+                >
+                  <option value="">{t.rangoli.pickJudge}</option>
+                  {others.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {describe(j)}
+                    </option>
+                  ))}
+                </select>
+                <GhostButton disabled={busy || !picked} onClick={move}>
+                  {fill(t.rangoli.moveHere, { team: teamName })}
+                </GhostButton>
+              </div>
+            </>
+          ) : (
+            <p className="text-[11px] leading-relaxed text-muted">{t.rangoli.everyoneHere}</p>
+          )}
+
+          <Link
+            href="/admin/people"
+            className="mt-2.5 block text-[11px] font-semibold text-maroon underline"
+          >
+            {t.rangoli.newPerson}
+          </Link>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
