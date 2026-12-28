@@ -59,6 +59,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       rows={rows}
       bigPlaces={comp.big_prize_places}
       prizePlaces={comp.max_prize_places}
+      outOf={comp.mark_out_of ?? 100}
     />
   );
 }

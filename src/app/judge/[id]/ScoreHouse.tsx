@@ -24,6 +24,7 @@ export function ScoreHouse({
   existing,
   locked,
   fixable,
+  outOf,
 }: {
   house: House;
   existing: number | null;
@@ -31,6 +32,9 @@ export function ScoreHouse({
   /** True while nobody has marked this house and this team is still out.
       After that it is the admin's to correct (D81). */
   fixable: boolean;
+  /** Ten, fifty or a hundred, as the admin set it on the competition.
+      The stepper, the quick buttons and the words all follow it. (D106) */
+  outOf: number;
 }) {
   const { t } = useLang();
   const router = useRouter();
@@ -88,7 +92,9 @@ export function ScoreHouse({
     router.refresh();
   }
 
-  const quick = [50, 60, 70, 80, 90, 100];
+  // Judges mark in round numbers and then nudge. Half the scale up to
+  // all of it, in six rungs, whatever the scale is.
+  const quick = [5, 6, 7, 8, 9, 10].map((n) => Math.round((outOf * n) / 10));
 
   const houseLine = house.house_no
     ? `${house.house_no} \u00b7 ${house.owner_name}`
@@ -198,7 +204,7 @@ export function ScoreHouse({
         {/* The mark is the whole screen. Nothing competes with it. */}
         <Card className="pb-5 pt-4">
           <p className="text-center text-[12px] font-bold text-muted">
-            {t.work.yourMark} · {t.judge.outOf100}
+            {t.work.yourMark} · {fill(t.judge.outOf100, { n: outOf })}
           </p>
 
           <div className="mt-3">
@@ -207,7 +213,7 @@ export function ScoreHouse({
                 {mark ?? "—"}
               </p>
             ) : (
-              <Stepper value={mark} onChange={setMark} min={0} max={100} size="lg" fallback={80} />
+              <Stepper value={mark} onChange={setMark} min={0} max={outOf} size="lg" fallback={Math.round(outOf * 0.8)} />
             )}
           </div>
 

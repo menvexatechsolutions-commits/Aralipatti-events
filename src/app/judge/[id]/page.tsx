@@ -44,12 +44,23 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .eq("id", user.judgeTeamId ?? "")
     .maybeSingle()) ?? { data: null };
 
+  // Out of ten, fifty or a hundred - the admin's choice when the
+  // competition was made, the same for every team. (D106)
+  const { data: comp } = (await supabase
+    ?.from("competitions")
+    .select("mark_out_of")
+    .eq("event_id", house.event_id)
+    .eq("type", "judged")
+    .limit(1)
+    .maybeSingle()) ?? { data: null };
+
   return (
     <ScoreHouse
       house={house}
       existing={mine?.mark ?? null}
       locked={Boolean(team?.submitted_at)}
       fixable={!markedByAnyone && !team?.submitted_at}
+      outOf={Number(comp?.mark_out_of ?? 100)}
     />
   );
 }

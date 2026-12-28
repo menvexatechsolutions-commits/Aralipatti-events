@@ -18,6 +18,8 @@ export type CompetitionRow = {
   type: "race" | "team" | "judged" | "registered_individual" | "chance";
   status: "planned" | "open" | "running" | "done";
   max_prize_places: number;
+  /** What a judged competition is marked out of: 10, 50 or 100. (D106) */
+  mark_out_of: number;
   big_prize_places: number;
   participation_gift: boolean;
   participation_gift_count: number;
@@ -61,7 +63,7 @@ export async function getCompetitions(): Promise<CompetitionRow[]> {
   if (!supabase) return [];
   const { data } = await supabase
     .from("competitions")
-    .select("id, category_id, name_ta, name_en, type, status, max_prize_places, big_prize_places, participation_gift, participation_gift_count, team_format, organiser_id, venue, scheduled_at, rules_ta, rules_en")
+    .select("id, category_id, name_ta, name_en, type, status, max_prize_places, big_prize_places, mark_out_of, participation_gift, participation_gift_count, team_format, organiser_id, venue, scheduled_at, rules_ta, rules_en")
     .order("name_en");
   return (data ?? []) as CompetitionRow[];
 }
@@ -71,7 +73,7 @@ export async function getCompetition(id: string): Promise<CompetitionRow | null>
   if (!supabase) return null;
   const { data } = await supabase
     .from("competitions")
-    .select("id, category_id, name_ta, name_en, type, status, max_prize_places, big_prize_places, participation_gift, participation_gift_count, team_format, organiser_id, venue, scheduled_at, rules_ta, rules_en")
+    .select("id, category_id, name_ta, name_en, type, status, max_prize_places, big_prize_places, mark_out_of, participation_gift, participation_gift_count, team_format, organiser_id, venue, scheduled_at, rules_ta, rules_en")
     .eq("id", id)
     .maybeSingle();
   return (data as CompetitionRow) ?? null;

@@ -34,6 +34,7 @@ export function JudgeHouses({
   teams,
   myTeamId,
   coverage,
+  outOf,
 }: {
   name: string;
   teamName: string | null;
@@ -43,6 +44,8 @@ export function JudgeHouses({
   teams: { id: string; name: string }[];
   myTeamId: string | null;
   coverage: { house_id: string; judge_team_id: string }[];
+  /** Ten, fifty or a hundred, as the admin set it. (D106) */
+  outOf: number;
 }) {
   const { t } = useLang();
   const router = useRouter();
@@ -151,7 +154,7 @@ export function JudgeHouses({
         name={name}
         role={`${t.hub.roleJudge} · ${teamName}`}
         event={t.hub.judgeBarTitle}
-        dates={t.hub.judgeBarSub}
+        dates={fill(t.hub.judgeBarSub, { n: outOf })}
         right={
           <p className="text-[11px] font-semibold leading-[1.3] text-[#F3C9A0]">
             {t.hub.totalLabel}
@@ -198,7 +201,7 @@ export function JudgeHouses({
             <HomeTodo
               icon={<IconMarks size={19} />}
               title={fill(t.hub.judgeNextTitle, { n: pendingHouses.length })}
-              body={t.hub.judgeNextBody}
+              body={fill(t.hub.judgeNextBody, { n: outOf })}
               action={t.hub.nextHouse}
               href={`/judge/${nextHouse.id}`}
             />

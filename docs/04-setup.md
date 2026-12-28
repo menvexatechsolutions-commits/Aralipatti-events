@@ -53,6 +53,7 @@ from the terminal**, not just written:
 | `20261228000900_standin_reads_results.sql` | applied - D96: a stand-in can read back the results they may record |
 | `20261228001000_anyone_can_judge.sql` | applied - D102: a judge team follows who is on it, not what their role says |
 | `20261228001100_publish_upto.sql` | applied - D105: publishing stops at the place the admin chooses, or runs the whole list |
+| `20261228001200_mark_scale.sql` | applied - D106: marks out of 10, 50 or 100, settled once marking starts |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |

@@ -27,7 +27,7 @@ export default async function Page() {
   const eventId = await getActiveEventId();
 
   const [{ data: houses }, { data: myMarks }, { data: teams }, { data: coverage },
-         { data: allTeams }] = await Promise.all([
+         { data: allTeams }, { data: comp }] = await Promise.all([
     supabase
       ?.from("houses")
       .select("id, house_no, owner_name, street, status")
@@ -51,6 +51,14 @@ export default async function Page() {
     eventId
       ? supabase?.rpc("rangoli_teams", { p_event_id: eventId }) ?? { data: [] }
       : { data: [] },
+    // Out of ten, fifty or a hundred. (D106)
+    supabase
+      ?.from("competitions")
+      .select("mark_out_of")
+      .eq("event_id", eventId ?? "")
+      .eq("type", "judged")
+      .limit(1)
+      .maybeSingle() ?? { data: null },
   ]);
 
   const me = (teams ?? []).find((t) => t.id === user.judgeTeamId) ?? null;
@@ -65,6 +73,7 @@ export default async function Page() {
       teams={(allTeams ?? []) as { id: string; name: string }[]}
       myTeamId={user.judgeTeamId}
       coverage={(coverage ?? []) as { house_id: string; judge_team_id: string }[]}
+      outOf={Number((comp as { mark_out_of?: number } | null)?.mark_out_of ?? 100)}
     />
   );
 }

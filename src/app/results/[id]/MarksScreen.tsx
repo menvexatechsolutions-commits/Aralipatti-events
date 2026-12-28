@@ -18,6 +18,7 @@ export default function MarksScreen({
   rows,
   bigPlaces,
   prizePlaces,
+  outOf,
 }: {
   nameTa: string;
   nameEn: string;
@@ -26,6 +27,8 @@ export default function MarksScreen({
   bigPlaces: number;
   /** Places taking a prize at all; everyone below takes the small gift. */
   prizePlaces: number;
+  /** What the marks were out of. (D106) */
+  outOf: number;
 }) {
   const { t, lang } = useLang();
   const en = lang === "en";
@@ -74,7 +77,7 @@ export default function MarksScreen({
 
         {/* Said plainly, because somebody will ask. */}
         <Card tone="warm" className="mt-3">
-          <p className="text-[11.5px] leading-[1.7] text-[#5C4A3E]">{t.results.howJudged}</p>
+          <p className="text-[11.5px] leading-[1.7] text-[#5C4A3E]">{fill(t.results.howJudged, { n: outOf })}</p>
         </Card>
       </div>
 

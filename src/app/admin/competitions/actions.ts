@@ -13,6 +13,7 @@ type Payload = {
   name_en: string;
   type: string;
   max_prize_places: number;
+  mark_out_of: number;
   big_prize_places: number;
   participation_gift: boolean;
   participation_gift_count: number;
@@ -38,6 +39,11 @@ export async function saveCompetition(payload: Payload): Promise<{ ok: true } | 
   if (!payload.name_ta.trim() || !payload.name_en.trim()) return { error: "A name is needed in both languages." };
   if (!payload.category_id) return { error: "Pick a group." };
   if (payload.max_prize_places < 1 || payload.max_prize_places > 200) return { error: "Places must be between 1 and 200." };
+  // Ten, fifty or a hundred, and nothing else: the database keeps the
+  // same three, and the judge screens draw their steppers from it. (D106)
+  if (![10, 50, 100].includes(payload.mark_out_of)) {
+    return { error: "Marks have to be out of 10, 50 or 100." };
+  }
   if (payload.big_prize_places > payload.max_prize_places) {
     return { error: "There cannot be more big prizes than places." };
   }
@@ -51,6 +57,7 @@ export async function saveCompetition(payload: Payload): Promise<{ ok: true } | 
     name_en: payload.name_en.trim(),
     type: payload.type,
     max_prize_places: payload.max_prize_places,
+    mark_out_of: payload.mark_out_of,
     big_prize_places: payload.big_prize_places,
     participation_gift: payload.participation_gift,
     participation_gift_count: payload.participation_gift ? payload.participation_gift_count : 0,

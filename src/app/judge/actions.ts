@@ -114,7 +114,20 @@ export async function saveMark(houseId: string, mark: number | null): Promise<{ 
     return { ok: true };
   }
 
-  if (!Number.isInteger(mark) || mark < 0 || mark > 100) return { error: "A mark is 0 to 100." };
+  // Out of ten, fifty or a hundred, as the admin set it. The database
+  // refuses a mark above the scale as well; this is so the judge is told
+  // in their own screen rather than through a thrown error. (D106)
+  const { data: comp } = await supabase
+    .from("competitions")
+    .select("mark_out_of")
+    .eq("type", "judged")
+    .limit(1)
+    .maybeSingle();
+  const outOf = Number(comp?.mark_out_of ?? 100);
+
+  if (!Number.isInteger(mark) || mark < 0 || mark > outOf) {
+    return { error: `A mark is 0 to ${outOf}.` };
+  }
 
   // One row per team per house, so arriving twice at the same house
   // corrects the mark instead of adding a second one.

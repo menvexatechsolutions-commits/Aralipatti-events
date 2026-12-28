@@ -88,6 +88,7 @@ export default async function RangoliPage() {
     .select("id, max_prize_places")
     .eq("event_id", eventId)
     .eq("type", "judged")
+    .limit(1)
     .maybeSingle();
   const places = comp?.max_prize_places ?? 3;
 

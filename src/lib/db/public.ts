@@ -26,6 +26,8 @@ export type PublicCompetition = {
   type: string;
   status: string;
   max_prize_places: number;
+  /** Ten, fifty or a hundred, for the judged competition. (D106) */
+  mark_out_of: number;
   big_prize_places: number;
   participation_gift: boolean;
   scheduled_at: string | null;
@@ -91,7 +93,7 @@ export async function getPublicProgramme(eventId: string): Promise<{
     supabase
       .from("competitions")
       .select(
-        "id, category_id, name_ta, name_en, type, status, max_prize_places, big_prize_places, participation_gift, scheduled_at, venue",
+        "id, category_id, name_ta, name_en, type, status, max_prize_places, big_prize_places, mark_out_of, participation_gift, scheduled_at, venue",
       )
       .eq("event_id", eventId),
   ]);

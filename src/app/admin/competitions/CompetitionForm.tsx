@@ -16,13 +16,13 @@ export function CompetitionForm({
   competition,
   categories,
   organisers,
-  attached = { teams: 0, players: 0, winners: 0 },
+  attached = { teams: 0, players: 0, winners: 0, marks: 0 },
 }: {
   competition: CompetitionRow | null;
   categories: CategoryRow[];
   organisers: PersonRow[];
   /** What would go with this competition if it were removed. (D103) */
-  attached?: { teams: number; players: number; winners: number };
+  attached?: { teams: number; players: number; winners: number; marks: number };
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
@@ -38,6 +38,13 @@ export function CompetitionForm({
   const [nameEn, setNameEn] = useState(competition?.name_en ?? "");
   const [type, setType] = useState(competition?.type ?? "race");
   const [places, setPlaces] = useState(competition?.max_prize_places ?? 3);
+  /**
+   * What the judges mark out of. Only a judged competition has one.
+   * It cannot be moved once a single mark exists - a 90 given out of a
+   * hundred is nonsense the moment the scale says ten, and no screen
+   * could tell afterwards - so the database refuses and says why. (D106)
+   */
+  const [outOf, setOutOf] = useState(competition?.mark_out_of ?? 100);
   const [big, setBig] = useState(competition?.big_prize_places ?? 3);
   const [gift, setGift] = useState(competition?.participation_gift ?? true);
   const [giftCount, setGiftCount] = useState(competition?.participation_gift_count ?? 0);
@@ -107,6 +114,7 @@ export function CompetitionForm({
       name_en: nameEn,
       type,
       max_prize_places: places,
+      mark_out_of: outOf,
       big_prize_places: big,
       participation_gift: gift,
       participation_gift_count: giftCount,
@@ -249,6 +257,34 @@ export function CompetitionForm({
                   </button>
                 ))}
               </div>
+            </div>
+          ) : null}
+
+          {type === "judged" ? (
+            <div className="mt-4">
+              <p className="mb-1 text-[11.5px] font-semibold text-[#4A3B32]">{t.admin.markOutOf}</p>
+              <p className="mb-2 text-[11px] leading-relaxed text-muted">{t.admin.markOutOfSub}</p>
+              <div className="flex flex-wrap gap-2">
+                {[10, 50, 100].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    disabled={attached.marks > 0}
+                    onClick={() => setOutOf(n)}
+                    aria-pressed={outOf === n}
+                    className={`min-h-tap rounded-full border px-4 py-2 font-latin text-[14px] font-bold disabled:opacity-45 ${
+                      outOf === n ? "border-maroon bg-maroon text-cream" : "border-line bg-field text-[#5C4A3E]"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              {attached.marks > 0 ? (
+                <p className="mt-2 text-[11px] font-semibold leading-relaxed text-[#8A5A10]">
+                  {fill(t.admin.markOutOfLocked, { n: attached.marks, scale: outOf })}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </Card>
