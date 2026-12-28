@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
-import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton } from "@/components/ui";
+import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton, Stepper } from "@/components/ui";
 import type { BreakdownRow, JudgeRow, Standing, TeamProgress, TeamUsage, TiedHouse } from "./page";
 import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam, setTiebreak, clearTiebreak, setTieNumbering } from "./actions";
 import { Card as UiCard, DashedButton, GhostButton } from "@/components/ui";
@@ -42,6 +42,13 @@ export default function RangoliScreen({
   const { t } = useLang();
   const [sent, setSent] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /**
+   * How far down the list goes public. Null is the whole of it, which
+   * is what the button did before and is still the default. A number
+   * stops the public page at that place. Decided at the press, because
+   * the prize count is decided on the morning. (D105)
+   */
+  const [cut, setCut] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const done = progress.filter((p) => p.submitted_at).length;
   const allIn = progress.length > 0 && done === progress.length;
@@ -51,10 +58,32 @@ export default function RangoliScreen({
   const winners = standings.filter((h) => h.place <= places);
   const gifts = standings.filter((h) => h.place > places);
 
+  // Houses that fewer than every team reached. Each row already says
+  // "of 3 teams" (D30), but on a list of forty nobody reads forty rows,
+  // and the admin is reading this with a crowd waiting. Counted once,
+  // above the button, before it is pressed. The usual cause is a house
+  // added late by one team after another had already finished - the
+  // admin can reopen that team if there is still time. (D104)
+  const short = standings.filter((h) => Number(h.teams_counted) < progress.length);
+  const shortWinners = short.filter((h) => h.place <= places).length;
+
+  // Which team is missing from which house. The breakdown already holds
+  // a row per house per team, with a null mark where that team never
+  // came, so naming them costs nothing. A warning that says "four houses
+  // are short" sends the admin hunting; one that says "Team c has not
+  // seen RH-1 or RH-5" can be acted on in a phone call. (D104)
+  const missingBy = new Map<string, string[]>();
+  for (const r of breakdown) {
+    if (r.mark !== null) continue;
+    const list = missingBy.get(r.team_name) ?? [];
+    list.push(r.house_no ? `${r.house_no} \u00b7 ${r.owner_name}` : r.owner_name);
+    missingBy.set(r.team_name, list);
+  }
+
   async function send() {
     setError(null);
     setSent(null);
-    const r = await publishRangoli();
+    const r = await publishRangoli(cut);
     setConfirming(false);
     if ("error" in r) { setError(r.error); return; }
     setSent(
@@ -152,12 +181,69 @@ export default function RangoliScreen({
                 </p>
               ) : null}
 
+              {short.length > 0 ? (
+                <p className="mt-2 rounded-field border border-[#E2CFB2] bg-[#FFFCF5] px-3 py-2.5 text-[11.5px] font-semibold leading-relaxed text-[#8A5A10]">
+                  {fill(t.rangoli.shortHouses, {
+                    n: short.length,
+                    teams: progress.length,
+                    prize: shortWinners,
+                  })}
+                  {[...missingBy.entries()].map(([team, list]) => (
+                    <span key={team} className="mt-1.5 block font-normal text-[#6B5340]">
+                      <b className="font-bold">{team}</b>
+                      {" \u2014 "}
+                      {list.join(", ")}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+
               {confirming ? (
                 <>
+                  {/* Whole list, or down to a place and no further. */}
+                  <p className="mt-3 text-[11.5px] font-bold text-muted">
+                    {t.rangoli.howFar}
+                  </p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCut(null)}
+                      aria-pressed={cut === null}
+                      className={`min-h-tap rounded-btn border px-2 text-[12.5px] font-bold leading-tight ${
+                        cut === null
+                          ? "border-maroon bg-maroon text-[#FFF3DF]"
+                          : "border-field-line bg-field text-[#5C4A3E]"
+                      }`}
+                    >
+                      {fill(t.rangoli.wholeList, { n: standings.length })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCut((c) => c ?? Math.min(places, standings.length))}
+                      aria-pressed={cut !== null}
+                      className={`min-h-tap rounded-btn border px-2 text-[12.5px] font-bold leading-tight ${
+                        cut !== null
+                          ? "border-maroon bg-maroon text-[#FFF3DF]"
+                          : "border-field-line bg-field text-[#5C4A3E]"
+                      }`}
+                    >
+                      {t.rangoli.uptoHere}
+                    </button>
+                  </div>
+
+                  {cut !== null ? (
+                    <div className="mt-2 rounded-field border border-field-line bg-field px-3 py-2.5">
+                      <Stepper value={cut} onChange={(v) => setCut(v ?? 1)} min={1} max={standings.length} fallback={places} />
+                      <p className="mt-1.5 text-center text-[11.5px] leading-relaxed text-muted">
+                        {fill(t.rangoli.uptoWhat, { n: cut, rest: standings.length - cut })}
+                      </p>
+                    </div>
+                  ) : null}
+
                   <p className="mt-3 rounded-field border border-[#E2CFB2] bg-[#FFFCF5] px-3 py-2.5 text-[12px] font-semibold leading-relaxed text-[#8A5A10]">
                     {ties.length > 0
                       ? t.rangoli.publishWarnTie
-                      : fill(t.rangoli.publishWarn, { n: Math.min(places, winners.length), all: standings.length })}
+                      : fill(t.rangoli.publishWarn, { n: Math.min(places, winners.length, cut ?? standings.length), all: cut ?? standings.length })}
                   </p>
                   <div className="mt-3 flex gap-2">
                     <GhostButton onClick={() => setConfirming(false)} className="flex-1">

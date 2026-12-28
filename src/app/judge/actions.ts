@@ -144,13 +144,30 @@ export async function submitTeam(): Promise<{ ok: true } | { error: string }> {
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
 
-  const { error } = await supabase
+  // A team that has marked nothing has done nothing, and finishing is
+  // one way only. Every other team then waits on a team that will never
+  // come back. The screen asks first; this is the part that cannot be
+  // got round by a double tap. (D104)
+  const { count: marks } = await supabase
+    .from("rangoli_scores")
+    .select("house_id", { count: "exact", head: true })
+    .eq("judge_team_id", user.judgeTeamId);
+
+  if (!marks) {
+    return { error: "You have not marked a single house yet. Mark at least one before sending." };
+  }
+
+  const { error, count } = await supabase
     .from("judge_teams")
-    .update({ submitted_at: new Date().toISOString() })
+    .update({ submitted_at: new Date().toISOString() }, { count: "exact" })
     .eq("id", user.judgeTeamId)
     .is("submitted_at", null);
 
   if (error) return { error: error.message };
+  // Already sent, or the row was not ours. Either way nothing happened,
+  // and a refresh that looks like success is how a team ends up pressing
+  // it again and again.
+  if (!count) return { error: "Your team has already finished. Ask the admin if something needs changing." };
 
   revalidatePath("/judge");
   revalidatePath("/admin");

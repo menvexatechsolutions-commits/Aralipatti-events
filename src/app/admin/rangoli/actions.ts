@@ -13,9 +13,17 @@ import { getActiveEventId } from "@/lib/db/competitions";
  * number anybody has to re-type here. Nothing goes public: these land as
  * `pending_approval` like every other result (D12, D58).
  */
-export async function publishRangoli(): Promise<
-  { ok: true; written: number; places: number } | { error: string }
-> {
+/**
+ * Send the ranking to the public page.
+ *
+ * `upto` is how far down the list goes: null for all of it, or a place
+ * number to stop at. The count is decided on the morning, once the
+ * prizes have been counted out of the box, so it is asked for at the
+ * press and not kept as a setting. (D105)
+ */
+export async function publishRangoli(
+  upto?: number | null,
+): Promise<{ ok: true; written: number; places: number } | { error: string }> {
   await requireRoleOrThrow("admin");
 
   const supabase = await supabaseSSR();
@@ -24,7 +32,15 @@ export async function publishRangoli(): Promise<
   const eventId = await getActiveEventId();
   if (!eventId) return { error: "No event is running." };
 
-  const { data, error } = await supabase.rpc("rangoli_publish", { p_event_id: eventId });
+  const cut =
+    upto === null || upto === undefined || !Number.isFinite(upto)
+      ? null
+      : Math.max(1, Math.trunc(upto));
+
+  const { data, error } = await supabase.rpc("rangoli_publish", {
+    p_event_id: eventId,
+    p_upto: cut,
+  });
   if (error) return { error: error.message };
 
   const row = Array.isArray(data) ? data[0] : data;

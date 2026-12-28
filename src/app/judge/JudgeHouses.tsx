@@ -60,6 +60,10 @@ export function JudgeHouses({
 
   const markedIds = new Set(myMarks.map((m) => m.house_id));
 
+  // The other teams out this morning. The row chips name only these:
+  // a team's own state is what the two tabs are for. (D104)
+  const others = teams.filter((tm) => tm.id !== myTeamId);
+
   // Who has been to each house. Ids only — the mark itself never leaves
   // the team that gave it until everyone has finished. (D63)
   const beenByHouse = new Map<string, Set<string>>();
@@ -283,22 +287,26 @@ export function JudgeHouses({
                     <span className="mt-0.5 block truncate text-[12.5px] text-muted">{house.street}</span>
                   ) : null}
 
-                  {/* Who has been here. A tick is "that team has marked
-                      this house" and nothing more — never their mark. */}
-                  {!noKolam && teams.length > 1 ? (
+                  {/* Who ELSE has been here. A tick is "that team has
+                      marked this house" and nothing more — never their
+                      mark.
+
+                      The team's own chip used to sit in this row too,
+                      and it said nothing: in the pending tab it was
+                      always blank, in the completed tab always ticked.
+                      The tab itself is the answer. Taking it out leaves
+                      room for a fourth team's name on one line. (D104) */}
+                  {!noKolam && others.length > 0 ? (
                     <span className="mt-[7px] flex flex-wrap gap-1.5">
-                      {teams.map((tm) => {
+                      {others.map((tm) => {
                         const ticked = been.has(tm.id);
-                        const mine = tm.id === myTeamId;
                         return (
                           <span
                             key={tm.id}
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-[3px] text-[11px] font-bold ${
                               ticked
                                 ? "border-[#C6E0CE] bg-green-pale text-green"
-                                : mine
-                                  ? "border-[#E8D4AE] bg-tint text-maroon"
-                                  : "border-line bg-field text-muted"
+                                : "border-line bg-field text-muted"
                             }`}
                           >
                             {ticked ? (
@@ -306,7 +314,7 @@ export function JudgeHouses({
                                 <path d="m5 12.5 4.5 4.5L19 7" />
                               </svg>
                             ) : null}
-                            {mine ? t.judge.you : tm.name}
+                            {tm.name}
                           </span>
                         );
                       })}
@@ -434,7 +442,12 @@ export function JudgeHouses({
 
         {!locked && houses.length > 0 ? (
           <div className="mt-5">
-            <FinishButton disabled={pending} onDone={() => startTransition(() => router.refresh())} />
+            <FinishButton
+              left={pendingHouses.length}
+              marked={done}
+              disabled={pending}
+              onDone={() => startTransition(() => router.refresh())}
+            />
           </div>
         ) : null}
       </div>
@@ -453,35 +466,91 @@ export function JudgeHouses({
   );
 }
 
-function FinishButton({ disabled, onDone }: { disabled: boolean; onDone: () => void }) {
+/**
+ * Finish and send. One way only, and the last thing a team does.
+ *
+ * It used to say "after sending, your marks cannot be changed" and
+ * nothing else - not how many houses were still unmarked, not what
+ * leaving them would do. A team that pressed it at thirty of forty-two
+ * sent nine streets up as judged by fewer teams than everybody assumed,
+ * and nothing on any screen said so until the averages came out.
+ *
+ * So the question is asked with the number in it. It is not refused:
+ * a team genuinely may not reach a house another team added behind
+ * them, and refusing would stop the whole event while four people stand
+ * in a lane arguing with a phone. What is refused is sending with
+ * nothing marked at all, which is never anything but a mis-tap.
+ */
+function FinishButton({
+  left,
+  marked,
+  disabled,
+  onDone,
+}: {
+  left: number;
+  marked: number;
+  disabled: boolean;
+  onDone: () => void;
+}) {
   const { t } = useLang();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!confirming) {
-    return <GhostButton onClick={() => setConfirming(true)} className="w-full">{t.judge.finish}</GhostButton>;
+    return (
+      <GhostButton onClick={() => { setError(null); setConfirming(true); }} className="w-full">
+        {t.judge.finish}
+      </GhostButton>
+    );
   }
 
   return (
     <Card tone="warm">
-      <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">{t.judge.finishWarn}</p>
+      {marked === 0 ? (
+        <p className="text-[12.5px] font-semibold leading-relaxed text-[#8E2420]">
+          {t.judge.finishNothing}
+        </p>
+      ) : (
+        <>
+          <p className="text-[13px] font-bold text-ink">
+            {fill(t.judge.finishAsk, { n: marked })}
+          </p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-[#5C4A3E]">
+            {left > 0 ? fill(t.judge.finishLeft, { n: left }) : t.judge.finishWarn}
+          </p>
+        </>
+      )}
+
+      {error ? (
+        <p role="alert" className="mt-2 text-[12px] font-semibold text-maroon">{error}</p>
+      ) : null}
+
       <div className="mt-3 flex gap-2">
-        <GhostButton onClick={() => setConfirming(false)} className="flex-1">{t.admin.cancel}</GhostButton>
-        <div className="flex-1">
-          <PrimaryButton
-            busy={busy}
-            disabled={busy || disabled}
-            onClick={async () => {
-              setBusy(true);
-              const { submitTeam } = await import("./actions");
-              await submitTeam();
-              setBusy(false);
-              onDone();
-            }}
-          >
-            {t.judge.finishConfirm}
-          </PrimaryButton>
-        </div>
+        <GhostButton onClick={() => setConfirming(false)} className="flex-1">
+          {marked === 0 ? t.judge.goBack : t.admin.cancel}
+        </GhostButton>
+        {marked === 0 ? null : (
+          <div className="flex-1">
+            <PrimaryButton
+              busy={busy}
+              disabled={busy || disabled}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                const { submitTeam } = await import("./actions");
+                const r = await submitTeam();
+                setBusy(false);
+                // It used to throw the answer away. A team that pressed
+                // Finish and saw nothing happen would press it again.
+                if ("error" in r) { setError(r.error); return; }
+                onDone();
+              }}
+            >
+              {t.judge.finishConfirm}
+            </PrimaryButton>
+          </div>
+        )}
       </div>
     </Card>
   );
