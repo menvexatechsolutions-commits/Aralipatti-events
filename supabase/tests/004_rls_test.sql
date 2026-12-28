@@ -25,6 +25,12 @@ insert into houses (id, event_id, house_no, owner_name, street) values
   ('22220000-0000-4000-8000-000000000001', 'e7000000-0000-4000-8000-000000000001', 'X1', 'Murugan', 'Mela Theru'),
   ('22220000-0000-4000-8000-000000000002', 'e7000000-0000-4000-8000-000000000001', 'X2', 'Lakshmi', 'Keela Theru');
 
+-- Marks lock once a team has pressed finish-and-send, and on a database
+-- where the festival has been run the seeded teams have. Open them for
+-- the length of this transaction; the rollback puts them back.
+update judge_teams set submitted_at = null
+ where event_id = 'e7000000-0000-4000-8000-000000000001';
+
 insert into rangoli_scores (house_id, judge_team_id, mark) values
   ('22220000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000001', 88),
   ('22220000-0000-4000-8000-000000000002', 'da000000-0000-4000-8000-000000000001', 74),
@@ -60,7 +66,10 @@ end $$;
 select pg_temp.as_user('11110000-0000-4000-8000-000000000001');
 set local role authenticated;
 
-select pg_temp.check('a judge sees only their own team''s marks', count(*), 2) from rangoli_scores;
+-- Scoped to this test's own two houses. The seeded judge teams are the
+-- real ones, so marks from the actual festival sit in the same table.
+select pg_temp.check('a judge sees only their own team''s marks', count(*), 2)
+  from rangoli_scores where house_id in ('22220000-0000-4000-8000-000000000001','22220000-0000-4000-8000-000000000002');
 select pg_temp.check('and never a mark belonging to another team', count(*), 0)
   from rangoli_scores where judge_team_id = 'da000000-0000-4000-8000-000000000002';
 select pg_temp.check('a judge can see the full house list, number and street', count(*), 2)
@@ -78,7 +87,8 @@ reset role;
 -- ===== judge B =====
 select pg_temp.as_user('11110000-0000-4000-8000-000000000002');
 set local role authenticated;
-select pg_temp.check('the other team sees only its own marks too', count(*), 2) from rangoli_scores;
+select pg_temp.check('the other team sees only its own marks too', count(*), 2)
+  from rangoli_scores where house_id in ('22220000-0000-4000-8000-000000000001','22220000-0000-4000-8000-000000000002');
 reset role;
 
 
@@ -87,7 +97,7 @@ select pg_temp.as_user('11110000-0000-4000-8000-000000000004');
 set local role authenticated;
 
 select pg_temp.check('the admin cannot read any mark before every team has submitted', count(*), 0)
-  from rangoli_scores;
+  from rangoli_scores where house_id in ('22220000-0000-4000-8000-000000000001','22220000-0000-4000-8000-000000000002');
 select pg_temp.check('the admin can see every account, not just their own', count(*), 4)
   from profiles where phone like '91000000%';
 select pg_temp.denied($$update profiles set is_active = false where id = auth.uid()$$,
@@ -102,14 +112,15 @@ update judge_teams set submitted_at = now() where event_id = 'e7000000-0000-4000
 select pg_temp.as_user('11110000-0000-4000-8000-000000000004');
 set local role authenticated;
 select pg_temp.check('once every team has submitted, the admin sees all the marks', count(*), 4)
-  from rangoli_scores;
+  from rangoli_scores where house_id in ('22220000-0000-4000-8000-000000000001','22220000-0000-4000-8000-000000000002');
 reset role;
 
 -- ...but a judge still does not get to see another team's work.
 select pg_temp.as_user('11110000-0000-4000-8000-000000000001');
 set local role authenticated;
 select pg_temp.check('a judge still sees only their own marks afterwards', count(*), 2)
-  from rangoli_scores where judge_team_id = 'da000000-0000-4000-8000-000000000001';
+  from rangoli_scores where house_id in ('22220000-0000-4000-8000-000000000001','22220000-0000-4000-8000-000000000002')
+    and judge_team_id = 'da000000-0000-4000-8000-000000000001';
 reset role;
 
 
@@ -134,8 +145,10 @@ values ('c0000000-0000-4000-8000-000000000001', 1, 'Draft winner', 'pending_appr
 select pg_temp.as_user('00000000-0000-4000-8000-000000000000');
 set local role anon;
 
+-- This test's own competition only: a real published result elsewhere on
+-- the database says nothing about whether approval is enforced here.
 select pg_temp.check('the public cannot see a result that is not approved yet (D12)', count(*), 0)
-  from results;
+  from results where competition_id = 'c0000000-0000-4000-8000-000000000001';
 select pg_temp.check('the public can read the competition list', count(*), 22) from competitions;
 select pg_temp.denied($$select age from participants$$,
   'the public cannot read a child''s age (D13)');
@@ -143,8 +156,12 @@ select pg_temp.denied($$select street from houses$$,
   'the public cannot read a house''s street (D13)');
 select pg_temp.denied($$select phone from profiles$$,
   'the public cannot read anyone''s phone number');
-select pg_temp.check('the public cannot read marks before the result is approved', count(*), 0)
-  from rangoli_scores;
+-- Stronger than it was. The public used to be allowed to read marks once
+-- the result was published, and this asked only that it had not happened
+-- yet. The grant is gone now (D76), so the right answer is a refusal at
+-- the door rather than an empty result.
+select pg_temp.denied($$select mark from rangoli_scores$$,
+  'the public cannot read a judge mark at all (D76)');
 
 reset role;
 

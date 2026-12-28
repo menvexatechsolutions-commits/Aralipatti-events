@@ -87,8 +87,11 @@ reset role;
 -- ===== the public, before approval =====
 select pg_temp.as_user('00000000-0000-4000-8000-000000000000');
 set local role anon;
+-- Scoped to this test's own competition. Counting every published row on
+-- the database would fail the moment a real result went out, which says
+-- nothing about whether approval is enforced.
 select pg_temp.check('nothing is public before the admin approves it (D12)', count(*), 0)
-  from results;
+  from results where competition_id = 'c0000000-0000-4000-8000-000000000001';
 reset role;
 
 

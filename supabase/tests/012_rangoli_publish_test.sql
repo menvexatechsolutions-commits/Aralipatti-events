@@ -112,15 +112,18 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"88880000-0000-4000-8000-000000000001","role":"authenticated"}';
 
-select pg_temp.check('three houses are published in one press (D69)',
+-- D75: the press writes the whole ranking, not the prize places. All
+-- six houses were marked, so all six go out, with the cut line drawn on
+-- the page rather than in the data.
+select pg_temp.check('every marked house is published in one press (D69, D75)',
   (select written::text from rangoli_publish((select id from events where is_active limit 1))),
-  '3');
+  '6');
 
 select pg_temp.check('and they are public, not waiting for a second press',
   (select count(*)::text from results r
      join competitions c on c.id = r.competition_id
     where c.type = 'judged' and r.status = 'published'),
-  '3');
+  '6');
 
 select pg_temp.check('nothing is left sitting in the approval queue',
   (select count(*)::text from results r
@@ -134,7 +137,13 @@ select pg_temp.check('the admin who pressed it is on every row (D5)',
     where c.type = 'judged'
       and r.approved_by = '88880000-0000-4000-8000-000000000001'
       and r.approved_at is not null),
-  '3');
+  '6');
+
+select pg_temp.check('every published place carries its average (D77)',
+  (select count(*)::text from results r
+     join competitions c on c.id = r.competition_id
+    where c.type = 'judged' and r.score is not null),
+  '6');
 
 select pg_temp.check('the best average is first',
   (select h.owner_name from results r
@@ -157,11 +166,11 @@ select pg_temp.check('pressing it again writes nothing new',
   (select written::text from rangoli_publish((select id from events where is_active limit 1))),
   '0');
 
-select pg_temp.check('still three rows, not six',
+select pg_temp.check('still six rows, not twelve',
   (select count(*)::text from results r
      join competitions c on c.id = r.competition_id
     where c.type = 'judged'),
-  '3');
+  '6');
 
 reset role;
 

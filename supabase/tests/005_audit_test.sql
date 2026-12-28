@@ -37,7 +37,8 @@ values ('44440000-0000-4000-8000-000000000001',
         '33330000-0000-4000-8000-000000000001');
 
 select pg_temp.check('recording a winner writes an audit entry', count(*), 1)
-  from audit_log where entity = 'results' and action = 'insert';
+  from audit_log where entity = 'results' and action = 'insert'
+    and entity_id = '44440000-0000-4000-8000-000000000001';
 
 select pg_temp.check('the entry names who did it', count(*), 1)
   from audit_log
@@ -58,7 +59,8 @@ update results
  where id = '44440000-0000-4000-8000-000000000001';
 
 select pg_temp.check('approving is recorded too', count(*), 1)
-  from audit_log where entity = 'results' and action = 'update';
+  from audit_log where entity = 'results' and action = 'update'
+    and entity_id = '44440000-0000-4000-8000-000000000001';
 
 select pg_temp.refused(
   $$update results set free_text_name = 'Someone else'

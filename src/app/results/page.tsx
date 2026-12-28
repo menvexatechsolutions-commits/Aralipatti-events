@@ -43,6 +43,10 @@ export default async function ResultsPage() {
         categoryEn: cat?.name_en ?? "",
         judged: c.type === "judged",
         bigPlaces: c.big_prize_places,
+        // Rangoli publishes the whole ranking (D75), which can run to
+        // forty houses. The card shows the prize places and links to the
+        // rest, so the results page stays a page you can read.
+        prizePlaces: c.max_prize_places,
         gift: c.participation_gift,
         winners: rows.map((r) => ({
           position: r.position,

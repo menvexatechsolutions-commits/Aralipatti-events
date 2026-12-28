@@ -131,6 +131,12 @@ export function JudgeHouses({
           <Card tone="accent" className="mb-3">
             <StatusChip tone="done">{t.judge.submitted}</StatusChip>
             <p className="mt-2 text-[12px] leading-relaxed text-[#5C4A3E]">{t.judge.waitingOthers}</p>
+            {/* Adding a house used to go through even after sending: the
+                house landed on the shared list, the mark was refused, and
+                it dropped out of the standings without a word. The
+                database refuses both now (D73), so the way back is a
+                person, and this line says who. */}
+            <p className="mt-1.5 text-[12px] leading-relaxed text-[#5C4A3E]">{t.judge.lockedAdd}</p>
           </Card>
         ) : null}
 

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton } from "@/components/ui";
-import type { Standing, TeamProgress, TeamUsage } from "./page";
-import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam } from "./actions";
+import type { BreakdownRow, Standing, TeamProgress, TeamUsage } from "./page";
+import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam } from "./actions";
 import { Card as UiCard, DashedButton, GhostButton } from "@/components/ui";
 
 function fill(s: string, vars: Record<string, string | number>) {
@@ -20,6 +20,7 @@ export default function RangoliScreen({
   places,
   queued,
   usage,
+  breakdown,
 }: {
   progress: TeamProgress[];
   standings: Standing[];
@@ -28,6 +29,7 @@ export default function RangoliScreen({
   places: number;
   queued: number;
   usage: TeamUsage[];
+  breakdown: BreakdownRow[];
 }) {
   const { t } = useLang();
   const [sent, setSent] = useState<string | null>(null);
@@ -84,6 +86,15 @@ export default function RangoliScreen({
                   {p.submitted_at ? t.rangoli.sent : t.rangoli.judging}
                 </StatusChip>
               </div>
+
+              {/* Finish-and-send had no undo at all. A judge who pressed
+                  it at ten with three streets left was finished for the
+                  day. Reopening asks for a reason because it goes in the
+                  audit log, and because saying it out loud is the check
+                  on it. (D74) */}
+              {p.submitted_at && queued === 0 ? (
+                <Reopen teamId={p.team_id} teamName={p.team_name} />
+              ) : null}
             </Card>
           ))}
         </div>
@@ -117,6 +128,8 @@ export default function RangoliScreen({
               ))}
             </div>
 
+            <Breakdown rows={breakdown} />
+
             {/* One press. The admin is looking at the standings and the
                 tie warnings on this very screen, so the press is the
                 check — walking to the approval queue to confirm a list
@@ -124,7 +137,7 @@ export default function RangoliScreen({
                 eyes. (D69) */}
             <Card tone="warm" className="mt-3">
               <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">
-                {fill(t.rangoli.publishWhat, { n: places })}
+                {fill(t.rangoli.publishWhat, { n: places, all: standings.length })}
               </p>
               {queued > 0 ? (
                 <p className="mt-1 text-[11.5px] text-muted">
@@ -137,7 +150,7 @@ export default function RangoliScreen({
                   <p className="mt-3 rounded-field border border-[#E2CFB2] bg-[#FFFCF5] px-3 py-2.5 text-[12px] font-semibold leading-relaxed text-[#8A5A10]">
                     {ties.length > 0
                       ? t.rangoli.publishWarnTie
-                      : fill(t.rangoli.publishWarn, { n: Math.min(places, winners.length) })}
+                      : fill(t.rangoli.publishWarn, { n: Math.min(places, winners.length), all: standings.length })}
                   </p>
                   <div className="mt-3 flex gap-2">
                     <GhostButton onClick={() => setConfirming(false)} className="flex-1">
@@ -151,7 +164,7 @@ export default function RangoliScreen({
               ) : (
                 <div className="mt-3">
                   <PrimaryButton onClick={() => { setSent(null); setError(null); setConfirming(true); }}>
-                    {fill(t.rangoli.publish, { n: places })}
+                    {fill(t.rangoli.publish, { n: standings.length })}
                   </PrimaryButton>
                 </div>
               )}
@@ -266,7 +279,7 @@ function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
           </p>
         </div>
         <span className="shrink-0 text-[11.5px] font-semibold text-maroon">
-          {open ? t.rangoli.hide : t.rangoli.change}
+          {open ? t.rangoli.hideMarks : t.rangoli.seeMarks}
         </span>
       </button>
 
@@ -361,6 +374,163 @@ function JudgeTeams({ usage }: { usage: TeamUsage[] }) {
           </div>
 
           <p className="mt-2.5 text-[10.5px] leading-relaxed text-muted">{t.rangoli.teamsWhy}</p>
+        </div>
+      ) : null}
+    </UiCard>
+  );
+}
+
+/**
+ * Reopening a team. Two presses and a reason, because it un-does
+ * something a judge was told was final.
+ */
+function Reopen({ teamId, teamName }: { teamId: string; teamName: string }) {
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  if (done) {
+    return (
+      <p className="mt-2 border-t border-[#EEDFC8] pt-2 text-[12px] font-semibold text-maroon">
+        {t.rangoli.reopened}
+      </p>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-2 border-t border-[#EEDFC8] pt-2">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="text-[12px] font-bold text-maroon"
+        >
+          {t.rangoli.reopen}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 border-t border-[#EEDFC8] pt-2.5">
+      <p className="text-[12px] leading-relaxed text-[#5C4A3E]">
+        {fill(t.rangoli.reopenAsk, { team: teamName })}
+      </p>
+      <input
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder={t.rangoli.reopenWhy}
+        className="mt-2 h-11 w-full rounded-field border border-field-line bg-field px-3 text-[13px] outline-none focus:border-maroon"
+      />
+      {error ? <p className="mt-1.5 text-[12px] font-semibold text-maroon">{error}</p> : null}
+      <div className="mt-2 flex gap-2">
+        <GhostButton
+          onClick={async () => {
+            setError(null);
+            const r = await reopenTeam(teamId, reason);
+            if ("error" in r) { setError(r.error); return; }
+            setDone(true);
+          }}
+        >
+          {t.rangoli.reopenDo}
+        </GhostButton>
+        <button
+          type="button"
+          onClick={() => { setOpen(false); setReason(""); setError(null); }}
+          className="h-11 px-3 text-[12.5px] font-semibold text-muted"
+        >
+          {t.admin.cancel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Who gave what.
+ *
+ * The admin saw an average and a team count and nothing else, which is
+ * no help in the one case where it matters: a team that scored a house
+ * far away from everyone else. This is the check before a name is read
+ * out loud. It is the admin's alone — the village sees the average and
+ * the order, never a team's mark (D76).
+ */
+function Breakdown({ rows }: { rows: BreakdownRow[] }) {
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+
+  if (rows.length === 0) return null;
+
+  const teams = [...new Map(rows.map((r) => [r.team_id, r.team_name])).entries()];
+  const houses = [...new Map(rows.map((r) => [r.house_id, r])).values()].sort(
+    (a, b) => a.place - b.place,
+  );
+  const markOf = new Map(rows.map((r) => [`${r.house_id}:${r.team_id}`, r.mark]));
+
+  return (
+    <UiCard className="mt-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between text-left"
+      >
+        <span className="text-[13px] font-bold text-ink">{t.rangoli.breakdown}</span>
+        <span className="text-[12px] font-semibold text-maroon">
+          {open ? t.rangoli.hideMarks : t.rangoli.seeMarks}
+        </span>
+      </button>
+      <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t.rangoli.breakdownSub}</p>
+
+      {open ? (
+        <div className="mt-2.5 overflow-x-auto">
+          <table className="w-full border-collapse text-[12px]">
+            <thead>
+              <tr className="border-b border-[#EEDFC8] text-left text-[10.5px] uppercase tracking-[0.4px] text-muted">
+                <th className="py-1.5 pr-2 font-semibold">#</th>
+                <th className="py-1.5 pr-2 font-semibold">{t.rangoli.standings}</th>
+                {teams.map(([id, name]) => (
+                  <th key={id} className="py-1.5 pr-2 text-right font-semibold">{name}</th>
+                ))}
+                <th className="py-1.5 text-right font-semibold">{t.rangoli.average}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {houses.map((h) => {
+                const given = teams.map(([id]) => markOf.get(`${h.house_id}:${id}`) ?? null);
+                const got = given.filter((m): m is number => m !== null);
+                // A mark far from the others is the thing worth seeing.
+                const spread = got.length > 1 ? Math.max(...got) - Math.min(...got) : 0;
+                return (
+                  <tr key={h.house_id} className="border-b border-[#F3E9D8] last:border-b-0">
+                    <td className="py-1.5 pr-2 tabular-nums text-muted">{h.place}</td>
+                    <td className="py-1.5 pr-2">
+                      <span className="font-semibold text-ink">{h.owner_name}</span>
+                      {h.house_no ? <span className="text-muted"> · {h.house_no}</span> : null}
+                    </td>
+                    {given.map((m, i) => (
+                      <td
+                        key={i}
+                        className={`py-1.5 pr-2 text-right tabular-nums ${
+                          m === null ? "text-muted" : "text-ink"
+                        }`}
+                      >
+                        {m === null ? "—" : m}
+                      </td>
+                    ))}
+                    <td className="py-1.5 text-right font-bold tabular-nums text-maroon">
+                      {h.average}
+                      {spread >= 25 ? (
+                        <span className="ml-1 text-[10px] font-bold text-[#B4553F]">!</span>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">{t.rangoli.spreadNote}</p>
         </div>
       ) : null}
     </UiCard>

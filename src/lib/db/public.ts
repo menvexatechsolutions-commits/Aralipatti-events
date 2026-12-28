@@ -51,6 +51,9 @@ export type PublicResult = {
   participant_id: string | null;
   team_id: string | null;
   house_id: string | null;
+  /** The average a judged place was published with. Null everywhere else:
+      a running race has a first place, not a score. (D77) */
+  score: number | null;
 };
 
 export async function getPublicEvent(): Promise<PublicEvent | null> {
@@ -112,7 +115,7 @@ export async function getPublicResults(): Promise<PublicResult[]> {
   const { data } = await supabase
     .from("results")
     .select(
-      "id, competition_id, position, free_text_name, free_text_father_name, participant_id, team_id, house_id",
+      "id, competition_id, position, free_text_name, free_text_father_name, participant_id, team_id, house_id, score",
     )
     .eq("status", "published")
     .order("position");
@@ -144,27 +147,14 @@ export async function getPublicNames(): Promise<{
   };
 }
 
-/**
- * The per-team marks behind a rangoli result.
+/*
+ * getPublicRangoliMarks used to live here. It is gone, along with the
+ * policy and the column grant it relied on.
  *
- * Readable only once every team has submitted AND the admin has published
- * the rangoli result — `rangoli_marks_public` decides that, in the
- * database. An empty list here means "not yet", not "no marks".
+ * The public page showed a table of what every judge team gave every
+ * house, and the grant underneath it was open to anyone with the project
+ * URL, not only to someone reading the page. In a village where the
+ * judges are the neighbours, "team B gave my house 45" is a quarrel that
+ * outlasts the festival. The average is the result; who gave what is
+ * between the teams and the admin. (D76)
  */
-export async function getPublicRangoliMarks(): Promise<{
-  teams: { id: string; name: string }[];
-  marks: { house_id: string; judge_team_id: string; mark: number }[];
-}> {
-  const supabase = supabaseAnon();
-  if (!supabase) return { teams: [], marks: [] };
-
-  const [{ data: teams }, { data: marks }] = await Promise.all([
-    supabase.from("judge_teams").select("id, name").order("name"),
-    supabase.from("rangoli_scores").select("house_id, judge_team_id, mark"),
-  ]);
-
-  return {
-    teams: (teams ?? []) as { id: string; name: string }[],
-    marks: (marks ?? []) as { house_id: string; judge_team_id: string; mark: number }[],
-  };
-}

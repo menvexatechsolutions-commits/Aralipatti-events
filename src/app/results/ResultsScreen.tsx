@@ -16,6 +16,7 @@ export type CompetitionBlock = {
   categoryEn: string;
   judged: boolean;
   bigPlaces: number;
+  prizePlaces: number;
   gift: boolean;
   winners: Winner[];
 };
@@ -147,7 +148,11 @@ export default function ResultsScreen({
                   ) : null}
 
                   <div className="mt-1.5">
-                    {b.winners.map((w) => (
+                    {/* A judged block carries every house that was
+                        marked. The card shows the prize places; the rest
+                        are one tap away, on a page built for a long
+                        list. (D75) */}
+                    {(b.judged ? b.winners.filter((w) => w.position <= b.prizePlaces) : b.winners).map((w) => (
                       <div
                         key={w.position}
                         className="flex items-center gap-2.5 border-b border-[#F3E9D8] py-[9px] last:border-b-0"
@@ -171,7 +176,9 @@ export default function ResultsScreen({
                       href={`/results/${b.id}`}
                       className="mt-2.5 block border-t border-[#F3E9D8] pt-2.5 text-[12.5px] font-bold text-maroon"
                     >
-                      {t.results.marks} →
+                      {b.winners.length > b.prizePlaces
+                        ? `${t.results.marks} (${b.winners.length}) →`
+                        : `${t.results.marks} →`}
                     </Link>
                   ) : null}
                 </Card>

@@ -111,3 +111,39 @@ export async function removeJudgeTeam(id: string): Promise<{ ok: true } | Fail> 
   revalidatePath("/admin");
   return { ok: true };
 }
+
+
+/**
+ * Reopens a judge team that pressed finish-and-send too early.
+ *
+ * There was no undo at all before this. A judge who pressed it at ten in
+ * the morning with three streets left was finished for the day, and
+ * nothing on any screen could clear the flag (D74).
+ *
+ * The database refuses once the result is published, and writes the
+ * reopen to the audit log with the admin's name on it, so this is never
+ * a quiet thing.
+ */
+export async function reopenTeam(
+  teamId: string,
+  reason: string,
+): Promise<{ ok: true; wasOpen: boolean } | { error: string }> {
+  await requireRoleOrThrow("admin");
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const note = reason.trim();
+  if (!note) return { error: "Say why the team is being reopened." };
+
+  const { data, error } = await supabase.rpc("rangoli_reopen", {
+    p_team_id: teamId,
+    p_reason: note,
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/rangoli");
+  revalidatePath("/judge");
+  return { ok: true, wasOpen: data === false };
+}

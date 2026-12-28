@@ -1,16 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { AppShell, Card, LanguageToggle, PlaceBadge } from "@/components/ui";
+import { AppShell, Card, LanguageToggle, PlaceBadge, StatusChip } from "@/components/ui";
 import { useLang } from "@/i18n/LanguageProvider";
 
 export type MarkRow = {
   position: number;
   name: string;
-  /** One entry per judge team, in team order; null where that team did not mark. */
-  marks: (number | null)[];
+  /** The average this place was published with. */
   average: number | null;
-  counted: number;
 };
 
 function fill(s: string, vars: Record<string, string | number>) {
@@ -20,17 +18,17 @@ function fill(s: string, vars: Record<string, string | number>) {
 export default function MarksScreen({
   nameTa,
   nameEn,
-  teams,
   rows,
   bigPlaces,
-  showMarks,
+  prizePlaces,
 }: {
   nameTa: string;
   nameEn: string;
-  teams: string[];
   rows: MarkRow[];
+  /** Places taking a big prize. */
   bigPlaces: number;
-  showMarks: boolean;
+  /** Places taking a prize at all; everyone below takes the small gift. */
+  prizePlaces: number;
 }) {
   const { t, lang } = useLang();
   const en = lang === "en";
@@ -49,95 +47,55 @@ export default function MarksScreen({
           </div>
           <LanguageToggle />
         </div>
+        <p className="mt-1 text-[11.5px] text-muted">
+          {fill(t.results.allHouses, { n: rows.length })}
+        </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
-        {rows.length === 0 ? (
-          <Card tone="warm">
-            <p className="text-[13px]">{t.results.waiting}</p>
-          </Card>
-        ) : (
-          <>
-            {/* The places, which is what most people came for. */}
-            <Card>
-              {rows.map((r) => (
-                <div
-                  key={r.position}
-                  className="flex items-center gap-2.5 border-b border-[#F3E9D8] py-[9px] last:border-b-0"
-                >
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3">
+        <Card>
+          {rows.map((r, i) => {
+            // One line across the list, where the prizes stop. Below it
+            // is everyone who made a kolam and takes the small gift.
+            const cutHere = r.position > prizePlaces && (rows[i - 1]?.position ?? 0) <= prizePlaces;
+            return (
+              <div key={r.position}>
+                {cutHere ? (
+                  <div className="my-2 flex items-center gap-2">
+                    <span className="h-px flex-1 bg-[#E2CFB2]" />
+                    <span className="text-[10px] font-bold uppercase tracking-[0.6px] text-muted">
+                      {t.results.cutLine}
+                    </span>
+                    <span className="h-px flex-1 bg-[#E2CFB2]" />
+                  </div>
+                ) : null}
+
+                <div className="flex items-center gap-2.5 border-b border-[#F3E9D8] py-[9px] last:border-b-0">
                   <PlaceBadge place={r.position} motivational={r.position > bigPlaces} />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">
-                    {r.name}
-                  </span>
+                  <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{r.name}</p>
+                  {r.position > prizePlaces ? (
+                    <StatusChip tone="quiet">{t.results.gift}</StatusChip>
+                  ) : null}
                   {r.average !== null ? (
-                    <span
-                      className={`text-[13px] font-bold tabular-nums ${
-                        r.position > bigPlaces ? "text-muted" : "text-maroon"
-                      }`}
-                    >
-                      {r.average.toFixed(1)}
+                    <span className="shrink-0 text-[13px] font-bold tabular-nums text-maroon">
+                      {r.average}
                     </span>
                   ) : null}
                 </div>
-              ))}
-            </Card>
+              </div>
+            );
+          })}
+        </Card>
 
-            {/* Every judge team's own mark, so anybody can add it up
-                themselves. This is what the notebook never allowed. */}
-            {showMarks ? (
-              <Card className="mt-3 px-3 pb-1.5 pt-3">
-                <h2 className="mb-[9px] text-[13.5px] font-bold">{t.results.marks}</h2>
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-[11.5px]">
-                    <thead>
-                      <tr className="text-muted">
-                        <th scope="col" className="w-[34%] pb-1.5 text-left font-semibold">
-                          {t.results.house}
-                        </th>
-                        {teams.map((tm) => (
-                          <th key={tm} scope="col" className="pb-1.5 text-center font-semibold">
-                            {tm}
-                          </th>
-                        ))}
-                        <th scope="col" className="pb-1.5 text-center font-semibold">
-                          {t.results.average}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((r) => (
-                        <tr key={r.position} className="border-t border-[#F3E9D8]">
-                          <th scope="row" className="py-2 text-left font-semibold">
-                            <span className="block truncate">{r.name}</span>
-                            {/* D30: a house judged by three of four teams is
-                                averaged over three, and says so. */}
-                            {r.counted < teams.length ? (
-                              <span className="block text-[10px] font-normal text-muted">
-                                {fill(t.rangoli.ofTeams, { n: r.counted })}
-                              </span>
-                            ) : null}
-                          </th>
-                          {r.marks.map((m, i) => (
-                            <td key={i} className="py-2 text-center tabular-nums">
-                              {m ?? <span className="text-muted">–</span>}
-                            </td>
-                          ))}
-                          <td
-                            className={`py-2 text-center text-[12.5px] font-bold tabular-nums ${
-                              r.position > bigPlaces ? "" : "text-maroon"
-                            }`}
-                          >
-                            {r.average?.toFixed(1) ?? "–"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            ) : null}
-          </>
-        )}
+        {/* Said plainly, because somebody will ask. */}
+        <p className="mt-3 text-[11.5px] leading-relaxed text-muted">{t.results.howJudged}</p>
+
+        <Link
+          href="/results"
+          className="mt-4 block text-center text-[12px] font-semibold text-maroon"
+        >
+          ← {t.results.back}
+        </Link>
       </div>
     </AppShell>
   );

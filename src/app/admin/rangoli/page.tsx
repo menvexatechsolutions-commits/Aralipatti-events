@@ -22,6 +22,20 @@ export type TeamUsage = {
   removable: boolean;
 };
 
+/** One team's mark for one house. The admin's own view: who gave what,
+    which is the thing you want to see before reading a name out loud and
+    the thing the village must never see (D76). */
+export type BreakdownRow = {
+  house_id: string;
+  house_no: string | null;
+  owner_name: string;
+  place: number;
+  average: number;
+  team_id: string;
+  team_name: string;
+  mark: number | null;
+};
+
 export type Standing = {
   house_id: string;
   house_no: string | null;
@@ -38,7 +52,7 @@ export default async function RangoliPage() {
 
   const supabase = await supabaseSSR();
   const eventId = await getActiveEventId();
-  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} />;
+  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} />;
 
   const [{ data: progress }, { data: standings }, { count }] = await Promise.all([
     supabase.rpc("rangoli_progress", { p_event_id: eventId }),
@@ -67,11 +81,14 @@ export default async function RangoliPage() {
         .eq("competition_id", comp.id)
         .eq("status", "published")
     : { count: 0 };
-  const [{ data: ties }, { data: usage }] = await Promise.all([
+  const [{ data: ties }, { data: usage }, { data: breakdown }] = await Promise.all([
     supabase.rpc("rangoli_ties", { p_event_id: eventId, p_places: places }),
     // How many teams are out, what each has done, and which of them can
     // still be removed. (D67)
     supabase.rpc("judge_team_usage", { p_event_id: eventId }),
+    // Who gave what. Empty until every team has sent, because it is built
+    // on the standings, which refuse before then.
+    supabase.rpc("rangoli_breakdown", { p_event_id: eventId }),
   ]);
 
   return (
@@ -83,6 +100,7 @@ export default async function RangoliPage() {
       places={places}
       queued={queued ?? 0}
       usage={(usage ?? []) as TeamUsage[]}
+      breakdown={(breakdown ?? []) as BreakdownRow[]}
     />
   );
 }

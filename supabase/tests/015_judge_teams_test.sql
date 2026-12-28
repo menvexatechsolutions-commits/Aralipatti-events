@@ -125,6 +125,7 @@ reset role;
 -- ===== adding one is logged, because it changes what an average means =====
 select pg_temp.check('removing a team is on the record',
   (select count(*)::text from audit_log
-    where entity = 'judge_teams' and action = 'delete'), '1');
+    where entity = 'judge_teams' and action = 'delete'
+      and entity_id = 'aaaa0000-0000-4000-8000-00000000000a'), '1');
 
 rollback;
