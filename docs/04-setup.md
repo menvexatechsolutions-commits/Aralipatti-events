@@ -45,6 +45,7 @@ from the terminal**, not just written:
 | `20261228000100_rangoli_gaps.sql` | applied - D73-D76: a finished team adds nothing, the admin can reopen one, publishing writes the whole ranking, the public loses the marks |
 | `20261228000200_result_score.sql` | applied - D77: a published place carries its average; the place cap is a cut line for rangoli, not a ceiling |
 | `20261228000300_marks_admin_only.sql` | applied - D78: marks and standings need an admin, not merely a signed-in account |
+| `20261228000400_access_requests.sql` | applied - D79: people can ask for an account; nothing is created until the admin approves |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |

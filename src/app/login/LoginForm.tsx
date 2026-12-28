@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
@@ -119,6 +121,17 @@ export function LoginForm() {
       </div>
 
       <p className="mt-3.5 text-center text-[11px] leading-[1.65] text-muted">{t.auth.help}</p>
+
+      {/* The way in for somebody who has no account yet. Below the sign-in
+          button, because almost everybody arriving here already has one,
+          and a villager who wandered in from the invitation should not be
+          led into asking for something they do not need. (D79) */}
+      <Link
+        href="/request"
+        className="mt-3 flex h-11 items-center justify-center rounded-btn border border-field-line bg-white text-[12.5px] font-bold text-maroon"
+      >
+        {t.auth.noAccount}
+      </Link>
     </form>
   );
 }

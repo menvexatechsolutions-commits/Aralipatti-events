@@ -23,6 +23,7 @@ const PRIVATE = [
   ["/admin/rangoli", [307, 302]],
   ["/admin/share", [307, 302]],
   ["/admin/donors", [307, 302]],
+  ["/admin/requests", [307, 302]],
   ["/admin/export", [307, 302]],
   ["/admin/export/print", [307, 302]],
   ["/organiser", [307, 302]],
@@ -36,6 +37,7 @@ const PUBLIC = [
   ["/", [200]],
   ["/results", [200]],
   ["/login", [200]],
+  ["/request", [200]],
   ["/robots.txt", [200]],
   ["/api/health", [200, 503]],
 ];
