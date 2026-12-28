@@ -147,3 +147,63 @@ export async function reopenTeam(
   revalidatePath("/judge");
   return { ok: true, wasOpen: data === false };
 }
+
+
+/**
+ * Settling a tie. Three answers, and the admin picks on the morning
+ * rather than being handed one (D84).
+ *
+ * `order` is the house ids in the order they should be read out. An
+ * empty list puts them back level with each other.
+ */
+export async function setTiebreak(
+  order: string[],
+): Promise<{ ok: true } | { error: string }> {
+  await requireRoleOrThrow("admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { error } = await supabase.rpc(
+    order.length ? "rangoli_set_tiebreak" : "rangoli_clear_tiebreak",
+    { p_houses: order },
+  );
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/rangoli");
+  return { ok: true };
+}
+
+/** Puts a group of level houses back to sharing their place. */
+export async function clearTiebreak(
+  houses: string[],
+): Promise<{ ok: true } | { error: string }> {
+  await requireRoleOrThrow("admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { error } = await supabase.rpc("rangoli_clear_tiebreak", { p_houses: houses });
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/rangoli");
+  return { ok: true };
+}
+
+/**
+ * Which way the numbers run when a place is shared: 1,1,3 or 1,1,2.
+ *
+ * One choice for the whole list, because 1,1,3 in one place and 1,1,2 in
+ * another is not a list anybody can read.
+ */
+export async function setTieNumbering(
+  mode: "skip" | "dense",
+): Promise<{ ok: true } | { error: string }> {
+  await requireRoleOrThrow("admin");
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { error } = await supabase.rpc("rangoli_set_tie_numbering", { p_mode: mode });
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/rangoli");
+  return { ok: true };
+}

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton } from "@/components/ui";
-import type { BreakdownRow, Standing, TeamProgress, TeamUsage } from "./page";
-import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam } from "./actions";
+import type { BreakdownRow, Standing, TeamProgress, TeamUsage, TiedHouse } from "./page";
+import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam, setTiebreak, clearTiebreak, setTieNumbering } from "./actions";
 import { Card as UiCard, DashedButton, GhostButton } from "@/components/ui";
 
 function fill(s: string, vars: Record<string, string | number>) {
@@ -21,6 +21,8 @@ export default function RangoliScreen({
   queued,
   usage,
   breakdown,
+  tied,
+  numbering,
 }: {
   progress: TeamProgress[];
   standings: Standing[];
@@ -30,6 +32,8 @@ export default function RangoliScreen({
   queued: number;
   usage: TeamUsage[];
   breakdown: BreakdownRow[];
+  tied: TiedHouse[];
+  numbering: "skip" | "dense";
 }) {
   const { t } = useLang();
   const [sent, setSent] = useState<string | null>(null);
@@ -114,13 +118,10 @@ export default function RangoliScreen({
           </Card>
         ) : (
           <>
-            {ties.map((tie) => (
-              <Card key={tie.place} tone="accent" className="mt-2">
-                <p className="text-[13px] font-semibold text-maroon">
-                  {fill(t.rangoli.tieNote, { n: tie.place })}
-                </p>
-              </Card>
-            ))}
+            {/* A warning used to be all there was: told there is a
+                problem, with a crowd waiting and nothing to do about
+                it. Three answers now, and the admin picks. (D84) */}
+            <Ties rows={tied} numbering={numbering} prizePlaces={places} />
 
             <div className="mt-2 space-y-2">
               {winners.map((h) => (
@@ -534,5 +535,145 @@ function Breakdown({ rows }: { rows: BreakdownRow[] }) {
         </div>
       ) : null}
     </UiCard>
+  );
+}
+
+/**
+ * Settling the ties.
+ *
+ * Grouped by average, because that is what a tie is. Each group gets
+ * three answers: share the place with the next house 3rd, share it with
+ * the next house 2nd, or split it and say who is first.
+ *
+ * The numbering is one choice for the whole list - 1,1,3 in one place
+ * and 1,1,2 in another is not a list anybody can read - so it sits above
+ * the groups rather than inside one.
+ */
+function Ties({
+  rows,
+  numbering,
+  prizePlaces,
+}: {
+  rows: TiedHouse[];
+  numbering: "skip" | "dense";
+  prizePlaces: number;
+}) {
+  const { t } = useLang();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (rows.length === 0) return null;
+
+  const groups = [...new Map(rows.map((r) => [String(r.average), [] as TiedHouse[]])).keys()]
+    .map((avg) => ({ avg, houses: rows.filter((r) => String(r.average) === avg) }))
+    .sort((a, b) => a.houses[0].place - b.houses[0].place);
+
+  async function run(fn: () => Promise<{ ok: true } | { error: string }>) {
+    setBusy(true);
+    setError(null);
+    const r = await fn();
+    setBusy(false);
+    if ("error" in r) setError(r.error);
+  }
+
+  return (
+    <Card tone="accent" className="mt-2">
+      <p className="text-[13px] font-bold text-maroon">{t.rangoli.tieTitle}</p>
+      <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#5C4A3E]">{t.rangoli.tieSub}</p>
+
+      {/* How the numbers run when a place is shared. */}
+      <div className="mt-2.5 border-t border-[#E2CFB2] pt-2.5">
+        <p className="text-[11.5px] font-semibold text-muted">{t.rangoli.tieNumbering}</p>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          {(["skip", "dense"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              disabled={busy}
+              onClick={() => run(() => setTieNumbering(m))}
+              className={`rounded-btn border px-2 py-2 text-[11.5px] font-bold leading-tight ${
+                numbering === m
+                  ? "border-maroon bg-maroon text-[#FFF3DF]"
+                  : "border-[#E2CFB2] bg-white text-ink"
+              }`}
+            >
+              {m === "skip" ? t.rangoli.tieSkip : t.rangoli.tieDense}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {groups.map((g) => {
+        const settled = g.houses.some((h) => h.tiebreak !== null);
+        const inPrizes = g.houses[0].place <= prizePlaces;
+        return (
+          <div key={g.avg} className="mt-3 border-t border-[#E2CFB2] pt-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-[12.5px] font-bold text-ink">
+                {fill(t.rangoli.tieGroup, { n: g.houses.length, avg: g.avg })}
+              </p>
+              {inPrizes ? (
+                <StatusChip tone="waiting">{t.rangoli.tieInPrizes}</StatusChip>
+              ) : null}
+            </div>
+
+            <ol className="mt-1.5 flex flex-col gap-1">
+              {g.houses.map((h) => (
+                <li key={h.house_id} className="flex items-center gap-2 text-[12.5px]">
+                  <span className="w-6 shrink-0 text-right font-bold tabular-nums text-maroon">
+                    {h.place}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {h.owner_name}
+                    {h.house_no ? <span className="text-muted"> · {h.house_no}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            {settled ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => run(() => clearTiebreak(g.houses.map((h) => h.house_id)))}
+                className="mt-2 w-full rounded-btn border border-[#E2CFB2] bg-white py-2 text-[11.5px] font-bold text-maroon"
+              >
+                {t.rangoli.tieUnsplit}
+              </button>
+            ) : (
+              <>
+                <p className="mt-2 text-[11px] text-muted">{t.rangoli.tieSplitHint}</p>
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                  {g.houses.map((h) => (
+                    <button
+                      key={h.house_id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        // The one tapped goes first; the rest keep the
+                        // order they are already shown in, so one tap
+                        // settles a two-house tie and the common case
+                        // takes one press.
+                        run(() =>
+                          setTiebreak([
+                            h.house_id,
+                            ...g.houses.filter((o) => o.house_id !== h.house_id).map((o) => o.house_id),
+                          ]),
+                        )
+                      }
+                      className="rounded-btn border border-[#E2CFB2] bg-white py-2 text-[11.5px] font-bold text-ink"
+                    >
+                      {fill(t.rangoli.tieMakeFirst, { name: h.owner_name })}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })}
+
+      {error ? <p className="mt-2 text-[12px] font-semibold text-maroon">{error}</p> : null}
+    </Card>
   );
 }

@@ -36,6 +36,16 @@ export type BreakdownRow = {
   mark: number | null;
 };
 
+/** A house level with at least one other on the same average (D84). */
+export type TiedHouse = {
+  place: number;
+  house_id: string;
+  house_no: string | null;
+  owner_name: string;
+  average: number;
+  tiebreak: number | null;
+};
+
 export type Standing = {
   house_id: string;
   house_no: string | null;
@@ -52,7 +62,7 @@ export default async function RangoliPage() {
 
   const supabase = await supabaseSSR();
   const eventId = await getActiveEventId();
-  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} />;
+  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} tied={[]} numbering="skip" />;
 
   const [{ data: progress }, { data: standings }, { count }] = await Promise.all([
     supabase.rpc("rangoli_progress", { p_event_id: eventId }),
@@ -81,7 +91,7 @@ export default async function RangoliPage() {
         .eq("competition_id", comp.id)
         .eq("status", "published")
     : { count: 0 };
-  const [{ data: ties }, { data: usage }, { data: breakdown }] = await Promise.all([
+  const [{ data: ties }, { data: usage }, { data: breakdown }, { data: tied }, { data: numbering }] = await Promise.all([
     supabase.rpc("rangoli_ties", { p_event_id: eventId, p_places: places }),
     // How many teams are out, what each has done, and which of them can
     // still be removed. (D67)
@@ -89,6 +99,10 @@ export default async function RangoliPage() {
     // Who gave what. Empty until every team has sent, because it is built
     // on the standings, which refuse before then.
     supabase.rpc("rangoli_breakdown", { p_event_id: eventId }),
+    // Houses level with each other, settled or not. A settled one still
+    // has to be shown, so the admin can change their mind. (D84)
+    supabase.rpc("rangoli_tied_houses", { p_event_id: eventId }),
+    supabase.from("settings").select("value").eq("key", "rangoli_tie_numbering").maybeSingle(),
   ]);
 
   return (
@@ -101,6 +115,8 @@ export default async function RangoliPage() {
       queued={queued ?? 0}
       usage={(usage ?? []) as TeamUsage[]}
       breakdown={(breakdown ?? []) as BreakdownRow[]}
+      tied={(tied ?? []) as TiedHouse[]}
+      numbering={numbering?.value === "dense" ? "dense" : "skip"}
     />
   );
 }

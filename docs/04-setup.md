@@ -48,6 +48,7 @@ from the terminal**, not just written:
 | `20261228000400_access_requests.sql` | applied - D79: people can ask for an account; nothing is created until the admin approves |
 | `20261228000500_withdraw.sql` | applied - D80: a published result, or a whole competition's, can be taken back off the public page |
 | `20261228000600_house_edit_delete.sql` | applied - D81-D83: a judge fixes an unmarked house, a delete no longer eats marks, and the unmarked test is asked by a function that can see |
+| `20261228000700_tiebreak.sql` | applied - D84: three ways to settle a tie, picked on the morning |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |

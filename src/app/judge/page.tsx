@@ -30,6 +30,11 @@ export default async function Page() {
     supabase
       ?.from("houses")
       .select("id, house_no, owner_name, street, status")
+      // Scoped to the event that is running. It was not, which was
+      // harmless only while one event had ever existed - and the plan
+      // for 2028 is to start from 2027's list, at which point an
+      // unscoped query would show judges every house of both years.
+      .eq("event_id", eventId ?? "")
       .order("created_at", { ascending: false }) ?? { data: [] },
     supabase?.from("rangoli_scores").select("house_id, mark") ?? { data: [] },
     supabase?.from("judge_teams").select("id, name, submitted_at") ?? { data: [] },
