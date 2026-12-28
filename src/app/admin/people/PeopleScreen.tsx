@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
+import { fill } from "@/i18n/fill";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, DashedButton, Field, GhostButton, PrimaryButton, StatusChip } from "@/components/ui";
 import type { PersonRow } from "@/lib/db/competitions";
@@ -29,6 +30,8 @@ export function PeopleScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newPin, setNewPin] = useState<{ name: string; phone: string; pin: string } | null>(null);
+  /** Which person is being asked about, and about what. */
+  const [asking, setAsking] = useState<{ id: string; what: "pin" | "active" } | null>(null);
 
   const teamName = (id: string | null) => teams.find((x) => x.id === id)?.name ?? "";
 
@@ -65,6 +68,15 @@ export function PeopleScreen({
     router.refresh();
   }
 
+  /**
+   * Nothing here happens on one tap any more.
+   *
+   * Both of these buttons sat side by side, both fired straight away,
+   * and both lock a volunteer out of their own account: one changes the
+   * PIN under them, the other turns the account off. A thumb landing on
+   * the wrong one is not discovered until 7am on the day, by the person
+   * who can no longer sign in. So each asks first, by name. (D91)
+   */
   async function resetPin(person: PersonRow) {
     const response = await fetch("/api/admin/people", {
       method: "PUT",
@@ -73,6 +85,7 @@ export function PeopleScreen({
     });
     const data = await response.json().catch(() => ({}));
     if (data.ok) setNewPin({ name: person.full_name, phone: person.phone, pin: data.pin });
+    setAsking(null);
   }
 
   const roles: { key: typeof role; label: string }[] = [
@@ -188,12 +201,56 @@ export function PeopleScreen({
               </StatusChip>
             </div>
 
-            {person.id === meId ? null : (
+            {person.id === meId ? null : asking?.id === person.id ? (
+              <div className="mt-3 rounded-field border border-[#E9C98F] bg-[#FFF8EC] p-3">
+                <p className="text-[13px] font-bold leading-snug">
+                  {fill(
+                    asking.what === "pin"
+                      ? t.admin.confirmReset
+                      : person.is_active
+                        ? t.admin.confirmOff
+                        : t.admin.confirmOn,
+                    { name: person.full_name },
+                  )}
+                </p>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6B5340]">
+                  {asking.what === "pin"
+                    ? t.admin.confirmResetWhat
+                    : person.is_active
+                      ? t.admin.confirmOffWhat
+                      : t.admin.confirmOnWhat}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <GhostButton onClick={() => setAsking(null)} className="flex-1 text-[12.5px]">
+                    {t.admin.keepIt}
+                  </GhostButton>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      asking.what === "pin" ? resetPin(person) : toggleActive(person)
+                    }
+                    className="min-h-tap flex-1 rounded-btn bg-maroon text-[12.5px] font-bold text-[#FFF3DF]"
+                  >
+                    {asking.what === "pin"
+                      ? t.admin.confirmResetDo
+                      : person.is_active
+                        ? t.admin.confirmOffDo
+                        : t.admin.confirmOnDo}
+                  </button>
+                </div>
+              </div>
+            ) : (
               <div className="mt-3 flex gap-2">
-                <GhostButton onClick={() => resetPin(person)} className="flex-1 text-[12px]">
+                <GhostButton
+                  onClick={() => setAsking({ id: person.id, what: "pin" })}
+                  className="flex-1 text-[12px]"
+                >
                   {t.admin.resetPin}
                 </GhostButton>
-                <GhostButton onClick={() => toggleActive(person)} className="flex-1 text-[12px]">
+                <GhostButton
+                  onClick={() => setAsking({ id: person.id, what: "active" })}
+                  className="flex-1 text-[12px]"
+                >
                   {person.is_active ? t.admin.turnOff : t.admin.turnOn}
                 </GhostButton>
               </div>

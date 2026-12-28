@@ -270,12 +270,12 @@ export function HomeNav({
             key={item.href}
             href={item.href}
             aria-current={on ? "page" : undefined}
-            className={`flex min-h-tap flex-1 flex-col items-center justify-center gap-[3px] text-[10.5px] font-bold ${
+            className={`flex min-h-tap min-w-0 flex-1 flex-col items-center justify-center gap-[3px] px-1 text-[10.5px] font-bold ${
               on ? "text-maroon" : "text-muted"
             }`}
           >
             {item.icon}
-            {item.label}
+            <span className="w-full truncate text-center">{item.label}</span>
           </Link>
         );
       })}
@@ -283,10 +283,10 @@ export function HomeNav({
         type="button"
         onClick={onSignOut}
         disabled={busy}
-        className="flex min-h-tap flex-1 flex-col items-center justify-center gap-[3px] text-[10.5px] font-bold text-muted disabled:opacity-50"
+        className="flex min-h-tap min-w-0 flex-1 flex-col items-center justify-center gap-[3px] px-1 text-[10.5px] font-bold text-muted disabled:opacity-50"
       >
         <IconSignOutSlot />
-        {signOutLabel}
+        <span className="w-full truncate text-center">{signOutLabel}</span>
       </button>
     </nav>
   );
