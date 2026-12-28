@@ -10,3 +10,5 @@ export { ProgressBar } from "./ProgressBar";
 export { ScreenHeader } from "./ScreenHeader";
 export { StatusChip } from "./StatusChip";
 export { Stepper } from "./Stepper";
+export * from "./Home";
+export * from "./Kolam";

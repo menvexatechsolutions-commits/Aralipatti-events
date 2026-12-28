@@ -1,63 +1,208 @@
 "use client";
 
-import { PendingLink } from "@/components/PendingLink";
+import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
-import { AdminShell } from "@/components/AdminShell";
-import { Card, StatusChip } from "@/components/ui";
-import { RoleNav } from "@/components/RoleNav";
+import { fill } from "@/i18n/fill";
+import {
+  AppShell,
+  DaysLeft,
+  HomeGrid,
+  HomeHeader,
+  HomeHero,
+  HomeNav,
+  HomeSection,
+  HomeTile,
+  HomeTodo,
+} from "@/components/ui";
+import {
+  IconGift,
+  IconHome,
+  IconHouse,
+  IconKolam,
+  IconList,
+  IconPeople,
+  IconPerson,
+  IconPersonAsking,
+  IconPrint,
+  IconQr,
+  IconTrophy,
+  IconWarn,
+} from "@/components/ui/icons";
+
+export type AdminCounts = {
+  competitions: number;
+  unassigned: number;
+  people: number;
+  houses: number;
+  teamsDone: number;
+  teamsAll: number;
+  waiting: number;
+  donors: number;
+  donorTotal: number;
+  requests: number;
+};
+
+/** Paise to rupees, short enough for a tile: 4800000 -> "₹48,000". */
+function rupees(paise: number): string {
+  return `₹${Math.floor(paise / 100).toLocaleString("en-IN")}`;
+}
 
 export function AdminDashboard({
   name,
   counts,
+  event,
 }: {
   name: string;
-  counts: { competitions: number; unassigned: number; people: number; houses: number;
-    teamsDone: number; waiting: number; donors: number; requests: number };
+  counts: AdminCounts;
+  event: { name: string; dates: { ta: string; en: string }; daysLeft: number };
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const [busy, setBusy] = useState(false);
 
-  const tiles = [
-    { href: "/admin/approvals", title: t.entry.queue, sub: t.entry.waitingApproval, count: counts.waiting },
-    { href: "/admin/competitions", title: t.admin.competitions, sub: t.admin.competitionsSub, count: counts.competitions },
-    { href: "/admin/people", title: t.admin.people, sub: t.admin.peopleSub, count: counts.people },
-    { href: "/admin/requests", title: t.requests.title, sub: t.requests.sub, count: counts.requests },
-    { href: "/admin/houses", title: t.admin.houses, sub: t.admin.housesSub, count: counts.houses },
-    { href: "/admin/rangoli", title: t.rangoli.title, sub: t.rangoli.progress, count: counts.teamsDone },
-    { href: "/admin/donors", title: t.donors.title, sub: t.donors.sub, count: counts.donors },
-    { href: "/admin/share", title: t.share.title, sub: t.share.sub, count: null },
-    { href: "/admin/export", title: t.export.title, sub: t.export.sub, count: null },
-  ];
+  async function signOut() {
+    setBusy(true);
+    await fetch("/api/auth/sign-out", { method: "POST" });
+    window.location.assign("/login");
+  }
 
   return (
-    <AdminShell title={t.admin.dash}>
-      <p className="mb-3 text-[13px] text-muted">{name}</p>
+    <AppShell>
+      <HomeHeader
+        crumb={t.admin.dash}
+        greeting={t.hub.greeting}
+        name={name}
+        role={`${t.hub.roleAdmin} · ${t.app.place.split(",")[0]}`}
+        event={event.name}
+        dates={lang === "en" ? event.dates.en : event.dates.ta}
+        right={
+          event.daysLeft > 0 ? (
+            <DaysLeft label={t.hub.daysLabel} days={event.daysLeft} unit={t.hub.daysUnit} />
+          ) : (
+            <span className="text-[12px] font-bold text-gold-warm">{t.hub.started}</span>
+          )
+        }
+      />
 
-      {counts.unassigned > 0 ? (
-        <Card tone="warm" className="mb-3">
-          <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">
-            {counts.unassigned} {counts.unassigned === 1 ? "competition has" : "competitions have"}{" "}
-            no organiser yet.
-          </p>
-        </Card>
-      ) : null}
+      <div className="grain flex-1 px-4 pb-6 pt-4">
+        {/*
+          What to do, before what exists. A menu waits for you to know
+          what you want; an unassigned competition on the morning of the
+          15th is the one mistake that cannot be fixed from a phone.
+        */}
+        {counts.unassigned > 0 ? (
+          <HomeTodo
+            icon={<IconWarn size={19} />}
+            title={fill(t.hub.noOrganiserTitle, { n: counts.unassigned })}
+            body={t.hub.noOrganiserBody}
+            action={t.hub.fixNow}
+            href="/admin/competitions"
+          />
+        ) : null}
 
-      <div className="flex flex-col gap-3">
-        {tiles.map((tile) => (
-          <PendingLink key={tile.href} href={tile.href} className="block">
-            <Card>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[15px] font-bold">{tile.title}</p>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{tile.sub}</p>
-                </div>
-                <StatusChip tone="quiet">{tile.count}</StatusChip>
-              </div>
-            </Card>
-          </PendingLink>
-        ))}
+        <HomeSection>{t.hub.todayDo}</HomeSection>
+        <HomeGrid>
+          <HomeHero
+            href="/admin/approvals"
+            count={counts.waiting}
+            title={t.entry.queue}
+            sub={t.hub.approveSub}
+          />
+
+          <HomeTile
+            href="/admin/rangoli"
+            icon={<IconKolam />}
+            tone="maroon"
+            count={`${counts.teamsDone}/${counts.teamsAll}`}
+            title={t.rangoli.title}
+            sub={fill(t.hub.teamsDone, { done: counts.teamsDone, all: counts.teamsAll })}
+          />
+
+          <HomeTile
+            href="/admin/competitions"
+            icon={<IconTrophy />}
+            tone="gold"
+            count={counts.competitions}
+            title={t.admin.competitions}
+            sub={t.hub.compSub}
+          />
+        </HomeGrid>
+
+        <HomeSection>{t.hub.setup}</HomeSection>
+        <HomeGrid>
+          <HomeTile
+            href="/admin/people"
+            icon={<IconPeople />}
+            tone="indigo"
+            count={counts.people}
+            title={t.admin.people}
+            sub={t.hub.peopleSub}
+          />
+
+          <HomeTile
+            href="/admin/houses"
+            icon={<IconHouse />}
+            tone="maroon"
+            count={counts.houses}
+            title={t.admin.houses}
+            sub={t.hub.housesSub}
+          />
+
+          <HomeTile
+            href="/admin/requests"
+            icon={<IconPersonAsking />}
+            tone="green"
+            count={counts.requests}
+            title={t.requests.title}
+            sub={
+              counts.requests > 0
+                ? fill(t.hub.requestsWaiting, { n: counts.requests })
+                : t.hub.requestsNone
+            }
+          />
+
+          <HomeTile
+            href="/admin/donors"
+            icon={<IconGift />}
+            tone="gold"
+            count={counts.donors}
+            title={t.donors.title}
+            sub={fill(t.hub.donorsSub, { amount: rupees(counts.donorTotal) })}
+          />
+        </HomeGrid>
+
+        <HomeSection>{t.hub.sharePrint}</HomeSection>
+        <HomeGrid>
+          <HomeTile
+            href="/admin/share"
+            icon={<IconQr />}
+            tone="indigo"
+            pill="QR"
+            title={t.nav.publicPage}
+            sub={t.hub.shareSub}
+          />
+
+          <HomeTile
+            href="/admin/export"
+            icon={<IconPrint />}
+            tone="maroon"
+            pill="PDF"
+            title={t.export.prizeList}
+            sub={t.hub.printSub}
+          />
+        </HomeGrid>
       </div>
 
-      <RoleNav home="/admin" />
-    </AdminShell>
+      <HomeNav
+        current="/admin"
+        signOutLabel={t.nav.signOut}
+        onSignOut={signOut}
+        busy={busy}
+        items={[
+          { href: "/admin", label: t.admin.dash, icon: <IconHome size={20} /> },
+          { href: "/results", label: t.nav.results, icon: <IconList size={20} /> },
+          { href: "/account", label: t.nav.account, icon: <IconPerson size={20} /> },
+        ]}
+      />
+    </AppShell>
   );
 }

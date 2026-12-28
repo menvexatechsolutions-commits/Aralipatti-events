@@ -44,6 +44,24 @@
 }
 
 @layer utilities {
+  /*
+   * Warm paper grain. Without it the cream is a flat web background and
+   * the screen reads as a form; with it, as something printed. It is a
+   * single repeating gradient, so it costs no image and no request.
+   */
+  .grain {
+    background-image: radial-gradient(#c9a87526 1px, transparent 1px);
+    background-size: 6px 6px;
+  }
+
+  /* Two lines, then an ellipsis. Tile captions must not change height. */
+  .clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   /* Horizontal chip rows scroll; the bar itself would only add noise. */
   .no-scrollbar {
     scrollbar-width: none;

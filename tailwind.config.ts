@@ -30,6 +30,14 @@ const config: Config = {
         silver: "#D3CCC0",
         bronze: "#CE9E76",
         "field-line": "#E2CFB2",
+        /* Added for the home screens: maroon and gold alone made every
+           screen one temperature, so nine tiles read as one block. */
+        "gold-warm": "#F6D7A8",
+        indigo: "#28506B",
+        "indigo-pale": "#E3EDF3",
+        turmeric: "#E8A33D",
+        "rose-pale": "#F7E4E1",
+        "gold-tint": "#FAEBCF",
       },
       fontFamily: {
         tamil: ["var(--font-tamil)", "var(--font-latin)", "sans-serif"],
@@ -39,10 +47,12 @@ const config: Config = {
         field: "11px",
         btn: "13px",
         card: "14px",
+        tile: "16px",
       },
       minHeight: {
         tap: "48px",
       },
+
     },
   },
   plugins: [],
