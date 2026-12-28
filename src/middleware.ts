@@ -20,9 +20,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * writing down now. The server action and the row-level policies already
  * let an admin record a result; only this fence was in the way.
  *
- * The judge area stays judges-only. A judge screen is built around the
- * team the signed-in person belongs to, and an admin belongs to none, so
- * opening it to them would show an empty screen, not a useful one.
+ * The judge area belongs to whoever is on a judge team, whatever else
+ * they are. A judge screen is built around the team the signed-in person
+ * is on, so the question that matters is whether they are on one - not
+ * what their role says. (D102)
  */
 const AREAS: Record<string, string[]> = {
   "/admin": ["admin"],
@@ -59,6 +60,7 @@ export async function middleware(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   const role = user?.app_metadata?.role as string | undefined;
+  const onJudgeTeam = typeof user?.app_metadata?.judge_team_id === "string";
 
   const path = request.nextUrl.pathname;
   const area = Object.keys(AREAS).find((prefix) => path === prefix || path.startsWith(`${prefix}/`));
@@ -71,7 +73,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(to);
   }
 
-  if (area && !AREAS[area].includes(role ?? "")) {
+  const allowed = area
+    ? AREAS[area].includes(role ?? "") || (area === "/judge" && onJudgeTeam)
+    : true;
+
+  if (area && !allowed) {
     // Signed in, wrong area. Send them to their own home rather than to an
     // error: on the day, a confused organiser needs their screen, not a 403.
     const to = request.nextUrl.clone();

@@ -61,9 +61,16 @@ export default async function Page() {
 
   const categories = await getCategories();
 
+  // An organiser can walk a street with a judge team at nine and run
+  // their own game at two. (D102)
+  const { data: myTeamRow } = user.judgeTeamId
+    ? (await supabase?.from("judge_teams").select("id, name").eq("id", user.judgeTeamId).maybeSingle()) ?? { data: null }
+    : { data: null };
+
   return (
     <OrganiserHome
       everything={isAdmin}
+      judgeTeam={myTeamRow ? { id: myTeamRow.id as string, name: myTeamRow.name as string } : null}
       name={user.name}
       competitions={(competitions ?? []).map((c) => ({
         ...c,

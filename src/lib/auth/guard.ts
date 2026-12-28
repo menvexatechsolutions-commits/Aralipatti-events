@@ -14,3 +14,25 @@ export async function requireRoleOrThrow(...allowed: Role[]): Promise<SessionUse
   if (!allowed.includes(user.role)) throw new Error("Not allowed");
   return user;
 }
+
+/**
+ * For the judge screens, where the question is not what somebody's role
+ * says but which team they are on. (D102) An organiser who walks a street
+ * with team B at nine and runs the rope pulling at two is one person with
+ * one account, and the database asks the same question: every judge
+ * policy goes through current_judge_team(), which now reads the team and
+ * not the role.
+ */
+export async function requireJudgeTeamOrAdminOrThrow(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not signed in");
+  if (!user.judgeTeamId && user.role !== "admin") throw new Error("Not allowed");
+  return user;
+}
+
+export async function requireJudgeTeamOrThrow(): Promise<SessionUser & { judgeTeamId: string }> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not signed in");
+  if (!user.judgeTeamId) throw new Error("Not on a judge team");
+  return user as SessionUser & { judgeTeamId: string };
+}

@@ -51,6 +51,7 @@ export type JudgeRow = {
   id: string;
   full_name: string;
   phone: string;
+  role: string;
   judge_team_id: string | null;
   is_active: boolean;
 };
@@ -114,12 +115,14 @@ export default async function RangoliPage() {
     supabase.from("settings").select("value").eq("key", "rangoli_tie_numbering").maybeSingle(),
   ]);
 
-  // Who can be put in a team. Judges only: a team is a sheet and a pen,
-  // not a rank, but the database keeps a team for judges alone. (D99)
+  // Everybody with an account, because a team is a sheet and a pen, not
+  // a rank: the organiser of the rope pulling can walk a street with
+  // team B at nine and run his own game at two. (D99, D102) Switched-off
+  // accounts are left out - they cannot sign in to mark anything.
   const { data: judges } = await supabase
     .from("profiles")
-    .select("id, full_name, phone, judge_team_id, is_active")
-    .eq("role", "judge")
+    .select("id, full_name, phone, role, judge_team_id, is_active")
+    .eq("is_active", true)
     .order("full_name");
 
   return (

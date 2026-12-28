@@ -46,6 +46,7 @@ export function OrganiserHome({
   categories,
   results,
   everything = false,
+  judgeTeam = null,
 }: {
   name: string;
   competitions: Comp[];
@@ -53,6 +54,8 @@ export function OrganiserHome({
   results: Result[];
   /** True for an admin, who is looking at every competition, not their own. */
   everything?: boolean;
+  /** The judge team this person walks with, if any. (D102) */
+  judgeTeam?: { id: string; name: string } | null;
 }) {
   const { t, lang } = useLang();
   const en = lang === "en";
@@ -155,6 +158,23 @@ export function OrganiserHome({
           <Card tone="warm" className="mb-[13px]">
             <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">{t.entry.adminSeesAll}</p>
           </Card>
+        ) : null}
+
+        {/* They are on a kolam team as well as running a game, so the way
+            to that round is on their own home screen. (D102) */}
+        {judgeTeam ? (
+          <Link
+            href="/judge"
+            className="mb-[13px] flex items-center justify-between gap-3 rounded-tile border border-[#E3C98F] bg-gold-tint px-3.5 py-3"
+          >
+            <span className="min-w-0">
+              <span className="block text-[13.5px] font-extrabold text-ink">{t.hub.myJudgeTeam}</span>
+              <span className="block text-[11.5px] text-[#5C4A3E]">
+                {fill(t.hub.myJudgeTeamSub, { team: judgeTeam.name })}
+              </span>
+            </span>
+            <span className="shrink-0 text-[13px] font-bold text-maroon">→</span>
+          </Link>
         ) : null}
 
         {/* The next job, as a sentence and a button. An organiser who has

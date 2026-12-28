@@ -435,10 +435,42 @@ function TeamMembers({
   const others = judges.filter((j) => j.judge_team_id !== teamId);
   const teamNames = new Map(allTeams.map((x) => [x.id, x.name]));
 
-  /** "Bala - now in Team B", so a move is never a surprise. */
-  function describe(j: JudgeRow): string {
-    const where = j.judge_team_id ? (teamNames.get(j.judge_team_id) ?? "") : "";
-    return where ? `${j.full_name} · ${fill(t.rangoli.nowIn, { team: where })}` : j.full_name;
+  /** "Bala - organiser - now in Team B", so a move is never a surprise,
+      and the admin can see they are about to take the rope-pulling man
+      off whatever he was already doing. */
+  function describe(j: JudgeRow, withTeam = true): string {
+    const role =
+      j.role === "admin"
+        ? t.hub.roleAdmin
+        : j.role === "organiser"
+          ? t.hub.roleOrganiser
+          : t.hub.roleJudge;
+    const where = withTeam && j.judge_team_id ? (teamNames.get(j.judge_team_id) ?? "") : "";
+    const tail = where ? fill(t.rangoli.nowIn, { team: where }) : "";
+    return [j.full_name, role, tail].filter(Boolean).join(" · ");
+  }
+
+  /** Taking somebody off a team. Not offered for a person whose only
+      role is judge: with no team they could sign in and do nothing. */
+  async function takeOff(id: string) {
+    setBusy(true);
+    onError(null);
+    const r = await fetch("/api/admin/judge-team", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile_id: id, team_id: null }),
+    });
+    const body = await r.json().catch(() => null);
+    setBusy(false);
+    if (!r.ok || !body?.ok) {
+      onError(
+        body?.error === "would_strand"
+          ? fill(t.rangoli.wouldStrand, { team: String(body.team ?? ""), n: Number(body.marks ?? 0) })
+          : t.rangoli.moveFailed,
+      );
+      return;
+    }
+    router.refresh();
   }
 
   async function move() {
@@ -510,6 +542,35 @@ function TeamMembers({
           ) : (
             <p className="text-[11px] leading-relaxed text-muted">{t.rangoli.everyoneHere}</p>
           )}
+
+          {/* Who is on it now, each with a way off. */}
+          {mine.length ? (
+            <div className="mt-2.5">
+              <p className="text-[11px] font-bold text-ink">{t.rangoli.onThisTeam}</p>
+              <div className="mt-1.5 flex flex-col gap-1.5">
+                {mine.map((j) => (
+                  <div
+                    key={j.id}
+                    className="flex items-center justify-between gap-3 rounded-field border border-field-line bg-card px-3 py-2"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-ink">
+                      {describe(j, false)}
+                    </span>
+                    {j.role === "judge" ? null : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => takeOff(j.id)}
+                        className="shrink-0 text-[11px] font-semibold text-muted underline disabled:opacity-60"
+                      >
+                        {t.rangoli.takeOff}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <Link
             href="/admin/people"

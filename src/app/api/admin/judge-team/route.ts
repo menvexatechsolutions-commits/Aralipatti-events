@@ -28,9 +28,10 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const profileId = String(body?.profile_id ?? "");
-  const teamId = String(body?.team_id ?? "");
+  // null means take them off the team they are on.
+  const teamId = body?.team_id ? String(body.team_id) : null;
 
-  if (!profileId || !teamId) {
+  if (!profileId) {
     return NextResponse.json({ ok: false, error: "missing" }, { status: 400 });
   }
 
@@ -42,20 +43,25 @@ export async function POST(request: Request) {
 
   if (!person) return NextResponse.json({ ok: false, error: "not_found" }, { status: 404 });
 
-  // Only a judge belongs to a team: profiles_judge_team_shape says so, and
-  // an admin or organiser put in one would be refused by the database with
-  // a constraint name nobody can act on.
-  if (person.role !== "judge") {
-    return NextResponse.json({ ok: false, error: "not_a_judge" }, { status: 400 });
+  // Anybody may walk with a team - the organiser of the rope pulling,
+  // the admin, a neighbour. (D102) The one person who may not be left
+  // without a team is somebody whose only role is judge: they would be
+  // able to sign in and do nothing at all.
+  if (!teamId && person.role === "judge") {
+    return NextResponse.json({ ok: false, error: "judge_needs_team" }, { status: 400 });
   }
 
-  const { data: team } = await supabase
-    .from("judge_teams")
-    .select("id, name, submitted_at")
-    .eq("id", teamId)
-    .maybeSingle();
+  const team = teamId
+    ? (
+        await supabase
+          .from("judge_teams")
+          .select("id, name, submitted_at")
+          .eq("id", teamId)
+          .maybeSingle()
+      ).data
+    : null;
 
-  if (!team) return NextResponse.json({ ok: false, error: "no_team" }, { status: 404 });
+  if (teamId && !team) return NextResponse.json({ ok: false, error: "no_team" }, { status: 404 });
 
   const previous = person.judge_team_id;
   if (previous === teamId) return NextResponse.json({ ok: true, unchanged: true });
@@ -105,5 +111,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "metadata" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, name: person.full_name, team: team.name });
+  return NextResponse.json({ ok: true, name: person.full_name, team: team?.name ?? null });
 }

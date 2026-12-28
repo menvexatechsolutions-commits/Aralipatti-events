@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRoleOrThrow } from "@/lib/auth/guard";
+import { requireJudgeTeamOrAdminOrThrow, requireJudgeTeamOrThrow } from "@/lib/auth/guard";
 import { supabaseSSR } from "@/lib/supabase/server";
 import { getActiveEventId } from "@/lib/db/competitions";
 
@@ -25,7 +25,7 @@ export type Match = {
  * team ever judged.
  */
 export async function findHouse(phone: string, name: string, houseNo: string): Promise<Match[]> {
-  await requireRoleOrThrow("judge", "admin");
+  await requireJudgeTeamOrAdminOrThrow();
   const supabase = await supabaseSSR();
   if (!supabase) return [];
 
@@ -48,7 +48,7 @@ export async function addHouse(input: {
   houseNo: string;
   street: string;
 }): Promise<{ id: string } | { error: string }> {
-  await requireRoleOrThrow("judge", "admin");
+  await requireJudgeTeamOrAdminOrThrow();
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
 
@@ -91,7 +91,7 @@ export async function addHouse(input: {
  * average down as if the house had made a bad kolam.
  */
 export async function saveMark(houseId: string, mark: number | null): Promise<{ ok: true } | { error: string }> {
-  const user = await requireRoleOrThrow("judge");
+  const user = await requireJudgeTeamOrThrow();
   if (!user.judgeTeamId) return { error: "You are not in a judge team." };
 
   const supabase = await supabaseSSR();
@@ -138,7 +138,7 @@ export async function saveMark(houseId: string, mark: number | null): Promise<{ 
 
 /** Finish and send. One way only: after this the team's marks are fixed. */
 export async function submitTeam(): Promise<{ ok: true } | { error: string }> {
-  const user = await requireRoleOrThrow("judge");
+  const user = await requireJudgeTeamOrThrow();
   if (!user.judgeTeamId) return { error: "You are not in a judge team." };
 
   const supabase = await supabaseSSR();
@@ -176,7 +176,7 @@ export async function fixHouse(input: {
   houseNo: string;
   street: string;
 }): Promise<{ ok: true } | { error: string }> {
-  await requireRoleOrThrow("judge");
+  await requireJudgeTeamOrThrow();
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
 

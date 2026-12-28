@@ -51,10 +51,13 @@ export function AdminDashboard({
   name,
   counts,
   event,
+  judgeTeam,
 }: {
   name: string;
   counts: AdminCounts;
   event: { name: string; dates: { ta: string; en: string }; daysLeft: number };
+  /** The team this admin walks with, if the admin put themselves on one. */
+  judgeTeam: { id: string; name: string } | null;
 }) {
   const { t, lang } = useLang();
   const [busy, setBusy] = useState(false);
@@ -107,6 +110,18 @@ export function AdminDashboard({
             title={t.entry.queue}
             sub={t.hub.approveSub}
           />
+
+          {/* Only when this admin is actually on a team. Otherwise the
+              judge screen opens on nothing. (D102) */}
+          {judgeTeam ? (
+            <HomeTile
+              href="/judge"
+              icon={<IconKolam />}
+              tone="gold"
+              title={t.hub.myJudgeTeam}
+              sub={fill(t.hub.myJudgeTeamSub, { team: judgeTeam.name })}
+            />
+          ) : null}
 
           <HomeTile
             href="/admin/rangoli"

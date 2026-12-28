@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (user.role !== "judge") redirect(user.role === "admin" ? "/admin" : "/login");
+  // Whoever is on a team, whatever else they are. (D102)
+  if (!user.judgeTeamId) redirect(user.role === "admin" ? "/admin" : "/organiser");
 
   const { id } = await params;
   const supabase = await supabaseSSR();

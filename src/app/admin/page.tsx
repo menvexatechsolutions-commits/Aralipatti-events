@@ -44,6 +44,12 @@ export default async function Page() {
   // How long is left. Counted in whole days from today to the first
   // morning, so the header reads "in 18 days" rather than a date the
   // admin then has to work out from.
+  // The team this admin walks with, if they put themselves on one. (D102)
+  const { data: myTeamRow } = user.judgeTeamId
+    ? (await supabase?.from("judge_teams").select("id, name").eq("id", user.judgeTeamId).maybeSingle()) ?? { data: null }
+    : { data: null };
+  const myTeam = myTeamRow ? { id: myTeamRow.id as string, name: myTeamRow.name as string } : null;
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const start = event ? new Date(`${event.start_date}T00:00:00`) : null;
@@ -54,6 +60,7 @@ export default async function Page() {
   return (
     <AdminDashboard
       name={user.name}
+      judgeTeam={myTeam}
       event={{
         name: event?.name ?? "",
         dates: {

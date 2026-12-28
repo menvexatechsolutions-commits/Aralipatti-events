@@ -51,6 +51,7 @@ from the terminal**, not just written:
 | `20261228000700_tiebreak.sql` | applied - D84: three ways to settle a tie, picked on the morning |
 | `20261228000800_request_pin.sql` | applied - D86: the asker chooses their PIN; the request never holds it |
 | `20261228000900_standin_reads_results.sql` | applied - D96: a stand-in can read back the results they may record |
+| `20261228001000_anyone_can_judge.sql` | applied - D102: a judge team follows who is on it, not what their role says |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |

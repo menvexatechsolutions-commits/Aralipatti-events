@@ -57,7 +57,9 @@ export async function POST(request: Request) {
   if (!["admin", "organiser", "judge"].includes(role)) {
     return NextResponse.json({ ok: false, error: "role" }, { status: 400 });
   }
-  if ((role === "judge") !== Boolean(teamId)) {
+  // Anybody may be given a team (D102); somebody whose only role is
+  // judge must have one, or they can sign in and do nothing.
+  if (role === "judge" && !teamId) {
     return NextResponse.json({ ok: false, error: "team" }, { status: 400 });
   }
 
