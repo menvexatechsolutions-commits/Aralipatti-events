@@ -113,7 +113,7 @@ export default function RegisterScreen({
 
   if (!needsRegistration) {
     return (
-      <AppShell>
+      <AppShell fixed>
         {head}
         <WorkBody>
           <Card tone="warm">
@@ -134,7 +134,7 @@ export default function RegisterScreen({
   }
 
   return (
-    <AppShell>
+    <AppShell fixed>
       {head}
       <WorkBody>
         {!mine ? (

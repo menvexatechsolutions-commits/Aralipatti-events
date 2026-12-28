@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, DashedButton, Field, GhostButton, PrimaryButton } from "@/components/ui";
+import { fill } from "@/i18n/fill";
 import { addHouse, removeHouse, updateHouse } from "./actions";
 
 type House = { id: string; house_no: string | null; owner_name: string; street: string | null; owner_phone: string | null; status: string };
@@ -65,17 +66,26 @@ export function HousesScreen({ houses }: { houses: House[] }) {
 
   async function remove(id: string) {
     const result = await removeHouse(id);
+    setRemoving(null);
     if ("error" in result && result.error) { setError(result.error); return; }
     router.refresh();
   }
 
+  /** Which house is being asked about before it is removed. */
+  const [removing, setRemoving] = useState<string | null>(null);
+
   const open = adding || editing !== null;
 
   return (
-    <AdminShell title={t.admin.houses} back="/admin">
-      <p className="mb-3 text-[12px] text-muted">
-        {houses.length} {lang === "ta" ? "வீடுகள்" : houses.length === 1 ? "house" : "houses"}
-      </p>
+    <AdminShell
+      title={t.admin.houses}
+      back="/admin"
+      sub={`${houses.length} ${
+        lang === "ta"
+          ? houses.length === 1 ? "வீடு" : "வீடுகள்"
+          : houses.length === 1 ? "house" : "houses"
+      }`}
+    >
 
       {open ? (
         <Card className="mb-3">
@@ -149,15 +159,49 @@ export function HousesScreen({ houses }: { houses: House[] }) {
                 </p>
                 {house.street ? <p className="mt-0.5 text-[11.5px] text-muted">{house.street}</p> : null}
               </div>
-              <div className="flex shrink-0 gap-1.5">
-                <button onClick={() => startEdit(house)} className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-[#5C4A3E]">
-                  {t.admin.edit}
-                </button>
-                <button onClick={() => remove(house.id)} className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-[#8E2420]">
-                  ✕
-                </button>
-              </div>
+              {removing === house.id ? null : (
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    onClick={() => startEdit(house)}
+                    className="min-h-[36px] rounded-full border border-field-line px-3 text-[11.5px] font-bold text-[#5C4A3E]"
+                  >
+                    {t.admin.edit}
+                  </button>
+                  <button
+                    onClick={() => setRemoving(house.id)}
+                    aria-label={t.houses.removeAsk}
+                    className="flex min-h-[36px] w-[36px] items-center justify-center rounded-full border border-field-line text-[#8E2420]"
+                  >
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
+
+            {removing === house.id ? (
+              <div className="mt-3 rounded-field border border-[#E9C98F] bg-[#FFF8EC] p-3">
+                <p className="text-[12.5px] font-bold leading-snug">
+                  {fill(t.houses.removeAskName, { name: house.owner_name })}
+                </p>
+                <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#6B5340]">
+                  {t.houses.removeWhat}
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <GhostButton onClick={() => setRemoving(null)} className="flex-1 text-[12.5px]">
+                    {t.admin.keepIt}
+                  </GhostButton>
+                  <button
+                    type="button"
+                    onClick={() => remove(house.id)}
+                    className="min-h-tap flex-1 rounded-btn bg-maroon text-[12.5px] font-bold text-[#FFF3DF]"
+                  >
+                    {t.houses.removeDo}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </Card>
         ))}
         {shown.length === 0 ? <Card><p className="text-[13px] text-muted">{t.admin.empty}</p></Card> : null}

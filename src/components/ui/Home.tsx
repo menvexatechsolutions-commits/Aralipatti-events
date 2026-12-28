@@ -262,7 +262,8 @@ export function HomeNav({
   busy?: boolean;
 }) {
   return (
-    <nav className="mt-6 flex items-center justify-around border-t border-line bg-card pb-2.5 pt-2.5">
+    <nav className="shrink-0 border-t border-line bg-card pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
+      <div className="flex items-center justify-around">
       {items.map((item) => {
         const on = item.href === current;
         return (
@@ -288,6 +289,7 @@ export function HomeNav({
         <IconSignOutSlot />
         <span className="w-full truncate text-center">{signOutLabel}</span>
       </button>
+      </div>
     </nav>
   );
 }

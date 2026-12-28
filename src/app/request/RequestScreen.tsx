@@ -19,7 +19,7 @@ export default function RequestScreen() {
 
   if (sent) {
     return (
-      <AppShell>
+      <AppShell fixed>
         <PublicBar title={t.request.title} />
         <div className="grain flex min-h-0 flex-1 flex-col justify-center px-[18px]">
           <Card tone="good" className="text-center">
@@ -45,7 +45,7 @@ export default function RequestScreen() {
   }
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <PublicBar
         title={t.request.title}
         sub={t.request.sub}

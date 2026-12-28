@@ -134,7 +134,7 @@ export function EnterWinners({
     competition.type === "team" || competition.type === "registered_individual";
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <WorkHeader
         back="/organiser"
         backLabel={t.entry.myCompetitions}

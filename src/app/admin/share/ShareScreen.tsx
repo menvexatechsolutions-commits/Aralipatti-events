@@ -62,9 +62,7 @@ export default function ShareScreen({
   const qrHref = `data:image/svg+xml;utf8,${encodeURIComponent(qr)}`;
 
   return (
-    <AdminShell title={t.share.title} back="/admin">
-      <p className="text-[12.5px] leading-relaxed text-muted">{t.share.sub}</p>
-
+    <AdminShell title={t.share.title} back="/admin" sub={t.share.sub}>
       <Card className="mt-3">
         <p className="text-[11.5px] font-semibold text-muted">{t.share.link}</p>
         <p className="mt-1 break-all text-[13.5px] font-semibold text-ink">{url}</p>

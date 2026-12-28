@@ -113,7 +113,7 @@ export default function Invitation({
   });
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <PublicMast
         eyebrow={eyebrow}
         place={place}

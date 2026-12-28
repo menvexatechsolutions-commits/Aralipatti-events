@@ -71,6 +71,19 @@ export const ta = {
     seeRegistered: "பதிவு பட்டியல்",
     enterWinnersShort: "வெற்றியாளர்",
   },
+
+  /* Small counts worn in a screen's masthead. */
+  people: {
+    count: "{n} பேர்",
+    waitingCount: "{n} காத்திருக்கிறது",
+  },
+
+  houses: {
+    removeAsk: "நீக்கு",
+    removeAskName: "{name} வீட்டை பட்டியலிலிருந்து நீக்கவா?",
+    removeWhat: "நடுவர்கள் இந்தப் பட்டியலிலிருந்துதான் வீடுகளுக்குச் செல்கிறார்கள்.",
+    removeDo: "ஆம், நீக்கு",
+  },
   categories: {
     kids: "குழந்தைகள்",
     men: "ஆண்கள்",
@@ -296,6 +309,11 @@ export const ta = {
     confirmOnWhat: "அவர் தன் PIN-ஐக் கொண்டு மீண்டும் உள்நுழையலாம்.",
     confirmOnDo: "ஆம், செயல்படுத்து",
     keepIt: "வேண்டாம்",
+    compCount: "{n} போட்டி",
+    unassignedCount: "{n}-க்கு ஒருங்கிணைப்பாளர் இல்லை",
+    placesShort: "{n} இடம்",
+    bigShort: "{n} பெரிய பரிசு",
+    giftShort: "பங்கேற்பு பரிசு",
   },
   entry: {
     myCompetitions: "என் போட்டிகள்",
@@ -754,6 +772,18 @@ export const en: Dict = {
     seeRegistered: "Registered list",
     enterWinnersShort: "Winners",
   },
+
+  people: {
+    count: "{n} people",
+    waitingCount: "{n} waiting",
+  },
+
+  houses: {
+    removeAsk: "Remove",
+    removeAskName: "Take {name} off the house list?",
+    removeWhat: "The judge teams walk the village from this list.",
+    removeDo: "Yes, remove it",
+  },
   categories: {
     kids: "Kids",
     men: "Men",
@@ -975,6 +1005,11 @@ export const en: Dict = {
     confirmOnWhat: "They can sign in again with their own PIN.",
     confirmOnDo: "Yes, turn it on",
     keepIt: "No, leave it",
+    compCount: "{n} competitions",
+    unassignedCount: "{n} with no organiser",
+    placesShort: "{n} places",
+    bigShort: "{n} big prizes",
+    giftShort: "Gift for all",
   },
   entry: {
     myCompetitions: "My competitions",

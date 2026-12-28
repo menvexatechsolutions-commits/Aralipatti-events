@@ -135,7 +135,11 @@ export function CompetitionForm({
   ];
 
   return (
-    <AdminShell title={competition ? t.admin.edit : t.admin.add} back="/admin/competitions">
+    <AdminShell
+      title={competition ? t.admin.edit : t.admin.add}
+      back="/admin/competitions"
+      sub={competition ? (lang === "ta" ? competition.name_ta : competition.name_en) : null}
+    >
       <div className="flex flex-col gap-3">
         <Card>
           <Field id="nameTa" label={t.admin.nameTa} value={nameTa} onChange={(e) => setNameTa(e.target.value)} />

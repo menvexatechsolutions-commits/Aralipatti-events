@@ -61,9 +61,11 @@ export default function RangoliScreen({
   }
 
   return (
-    <AdminShell title={t.rangoli.title} back="/admin">
-      <p className="text-[12.5px] text-muted">{fill(t.rangoli.houses, { n: houses })}</p>
-
+    <AdminShell
+      title={t.rangoli.title}
+      back="/admin"
+      sub={fill(t.rangoli.houses, { n: houses })}
+    >
       <JudgeTeams usage={usage} />
 
       {/* Where each team is. Counts only — never a mark. */}

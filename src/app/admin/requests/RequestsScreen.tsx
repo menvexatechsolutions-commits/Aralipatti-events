@@ -23,9 +23,7 @@ export default function RequestsScreen({
   const decided = requests.filter((r) => r.status !== "pending");
 
   return (
-    <AdminShell title={t.requests.title} back="/admin">
-      <p className="text-[12.5px] leading-relaxed text-muted">{t.requests.sub}</p>
-
+    <AdminShell title={t.requests.title} back="/admin" sub={t.requests.sub}>
       {waiting.length === 0 ? (
         <Card className="mt-3">
           <p className="text-[13px] text-muted">{t.requests.none}</p>

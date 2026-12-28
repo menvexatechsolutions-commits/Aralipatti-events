@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
-import { Card, StatusChip } from "@/components/ui";
+import { Card } from "@/components/ui";
+import { fill } from "@/i18n/fill";
 import type { CategoryRow, CompetitionRow, PersonRow } from "@/lib/db/competitions";
 import { categoryLabel } from "./labels";
 
@@ -22,6 +23,8 @@ export function CompetitionList({
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const organiserById = new Map(organisers.map((p) => [p.id, p]));
+
+  const unassigned = competitions.filter((c) => !c.organiser_id).length;
 
   const shown = competitions.filter((c) => {
     if (filter === "all") return true;
@@ -46,6 +49,11 @@ export function CompetitionList({
     <AdminShell
       title={t.admin.competitions}
       back="/admin"
+      sub={
+        unassigned > 0
+          ? `${fill(t.admin.compCount, { n: competitions.length })} · ${fill(t.admin.unassignedCount, { n: unassigned })}`
+          : fill(t.admin.compCount, { n: competitions.length })
+      }
       action={
         <Link
           href="/admin/competitions/new"
@@ -55,7 +63,7 @@ export function CompetitionList({
         </Link>
       }
     >
-      <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
+      <div className="no-scrollbar -mx-[18px] mb-3 flex gap-2 overflow-x-auto px-[18px]">
         {chips.map((chip) => (
           <button
             key={chip.key}
@@ -92,14 +100,26 @@ export function CompetitionList({
                             <p className="truncate text-[14.5px] font-bold">
                               {lang === "ta" ? c.name_ta : c.name_en}
                             </p>
-                            <p className="mt-0.5 text-[11.5px] text-muted">
-                              {c.max_prize_places} · {c.big_prize_places}
-                              {c.participation_gift ? " · 🎁" : ""}
+                            <p className="mt-0.5 text-[11.5px] leading-snug text-muted">
+                              {fill(t.admin.placesShort, { n: c.max_prize_places })}
+                              {" · "}
+                              {fill(t.admin.bigShort, { n: c.big_prize_places })}
+                              {c.participation_gift ? ` · ${t.admin.giftShort}` : ""}
                             </p>
                           </div>
-                          <StatusChip tone={organiser ? "done" : "waiting"}>
-                            {organiser ? organiser.full_name : t.admin.noOrganiser}
-                          </StatusChip>
+                          {organiser ? (
+                            <span className="flex-none rounded-full bg-green-pale px-2.5 py-1 text-[10.5px] font-semibold text-[#27603F]">
+                              {organiser.full_name}
+                            </span>
+                          ) : (
+                            <span className="flex min-h-[28px] flex-none items-center gap-1 rounded-full bg-[#FBE9D0] px-2.5 text-[10.5px] font-bold text-[#8A5A10]">
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 7.5v5M12 16h.01" />
+                              </svg>
+                              {t.admin.noOrganiser}
+                            </span>
+                          )}
                         </div>
                       </Card>
                     </Link>

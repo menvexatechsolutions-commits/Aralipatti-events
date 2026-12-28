@@ -31,7 +31,7 @@ export default function MarksScreen({
   const en = lang === "en";
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <PublicBar
         title={en ? nameEn : nameTa}
         sub={fill(t.results.allHouses, { n: rows.length })}

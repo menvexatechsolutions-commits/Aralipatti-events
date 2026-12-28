@@ -17,7 +17,7 @@ export function LoginChrome({ children }: { children: ReactNode }) {
   const { t } = useLang();
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <PublicBar title={t.auth.title} />
 
       <div className="grain min-h-0 flex-1 overflow-y-auto px-[18px] pb-5 pt-4">

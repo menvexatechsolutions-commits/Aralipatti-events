@@ -95,7 +95,11 @@ export function PeopleScreen({
   ];
 
   return (
-    <AdminShell title={t.admin.people} back="/admin">
+    <AdminShell
+      title={t.admin.people}
+      back="/admin"
+      sub={fill(t.people.count, { n: people.length })}
+    >
       {newPin ? (
         <Card tone="accent" className="mb-3">
           <p className="text-[13px] font-bold">{newPin.name} · +91 {newPin.phone}</p>

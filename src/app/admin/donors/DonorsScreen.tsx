@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, Field, DashedButton, GhostButton, PrimaryButton, StatusChip } from "@/components/ui";
-import { RoleNav } from "@/components/RoleNav";
 import { toRupees, type Donation } from "@/lib/money";
 import { addDonation, removeDonation, setDonorsPublic } from "./actions";
 
@@ -43,7 +42,7 @@ export function DonorsScreen({
   }
 
   return (
-    <AdminShell title={t.donors.title}>
+    <AdminShell title={t.donors.title} back="/admin">
       {/* The number everybody asks for, at the top where it cannot be missed. */}
       <Card tone="warm" className="mb-3">
         <p className="text-[11.5px] font-semibold uppercase tracking-[1px] text-muted">
@@ -157,8 +156,6 @@ export function DonorsScreen({
           ))}
         </div>
       )}
-
-      <RoleNav home="/admin" />
     </AdminShell>
   );
 }

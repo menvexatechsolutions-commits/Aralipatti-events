@@ -62,7 +62,7 @@ export default function ResultsScreen({
   }, [blocks, cat, query]);
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <PublicBar title={t.results.title} sub={t.results.sub}>
         <div className="relative">
           <svg

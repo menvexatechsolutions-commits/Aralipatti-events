@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
+import { fill } from "@/i18n/fill";
 import { AdminShell } from "@/components/AdminShell";
 import { ApproveButton, Card, GhostButton, PlaceBadge, StatusChip } from "@/components/ui";
 import type { CompetitionRow, PersonRow } from "@/lib/db/competitions";
@@ -77,7 +78,11 @@ export function ApprovalQueue({
   const publishedGroups = group(published);
 
   return (
-    <AdminShell title={t.entry.queue} back="/admin">
+    <AdminShell
+      title={t.entry.queue}
+      back="/admin"
+      sub={fill(t.people.waitingCount, { n: pending.length })}
+    >
       {error ? (
         <p role="alert" className="mb-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12px] text-[#8E2420]">
           {error}

@@ -27,9 +27,7 @@ export default function ExportScreen({ changes }: { changes: Change[] }) {
   const en = lang === "en";
 
   return (
-    <AdminShell title={t.export.title} back="/admin">
-      <p className="text-[12.5px] leading-relaxed text-muted">{t.export.sub}</p>
-
+    <AdminShell title={t.export.title} back="/admin" sub={t.export.sub}>
       <Link
         href="/admin/export/print"
         className="mt-3 flex h-12 items-center justify-center rounded-btn bg-maroon text-[13.5px] font-bold text-[#FFF3DF]"

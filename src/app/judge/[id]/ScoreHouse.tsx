@@ -95,7 +95,7 @@ export function ScoreHouse({
     : house.owner_name;
 
   return (
-    <AppShell>
+    <AppShell fixed>
       <WorkHeader
         back="/judge"
         backLabel={t.judge.houses}
