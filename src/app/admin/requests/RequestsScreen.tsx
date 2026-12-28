@@ -66,23 +66,18 @@ function Row({ r, teams }: { r: AccessRequest; teams: { id: string; name: string
   const { t } = useLang();
   const [team, setTeam] = useState(teams[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [pin, setPin] = useState<string | null>(null);
+  const [letIn, setLetIn] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
 
   if (gone) return null;
 
-  // The PIN is shown once, here, and never stored anywhere that can be
-  // read back. The admin reads it out; if it is lost, they reset it from
-  // the people screen.
-  if (pin) {
+  // No PIN here. They chose one when they asked and it was hashed on the
+  // way in, so there is nothing to show and nothing to read out (D86).
+  if (letIn) {
     return (
       <Card tone="accent">
-        <p className="text-[13.5px] font-bold text-ink">{fill(t.requests.madeFor, { name: r.full_name })}</p>
-        <p className="mt-1.5 text-[12px] leading-relaxed text-[#5C4A3E]">{t.requests.tellThem}</p>
-        <p className="mt-2 text-center text-[30px] font-bold tabular-nums tracking-[6px] text-maroon">
-          {pin}
-        </p>
-        <p className="mt-1 text-center text-[11px] text-muted">{t.requests.pinOnce}</p>
+        <p className="text-[13.5px] font-bold text-ink">{fill(t.requests.madeFor, { name: letIn })}</p>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-[#5C4A3E]">{t.requests.theyKnow}</p>
       </Card>
     );
   }
@@ -135,7 +130,7 @@ function Row({ r, teams }: { r: AccessRequest; teams: { id: string; name: string
               setError(null);
               const res = await approveRequest(r.id, r.wants === "judge" ? team || null : null);
               if ("error" in res) { setError(res.error); return; }
-              setPin(res.pin);
+              setLetIn(res.name);
             }}
           >
             {t.requests.approve}

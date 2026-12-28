@@ -42,7 +42,8 @@ set local role anon;
 select set_config('request.jwt.claims', '', true);
 
 select pg_temp.check('a stranger may ask for an account (D79)',
-  request_access('Selvam', '9500000011', 'organiser', 'I look after the cricket'), 'sent');
+  left(request_access('Selvam', '9500000011', 'organiser', 'I look after the cricket'), 5),
+  'sent:');
 
 -- ...and nothing else.
 select pg_temp.blocked($$ select phone from access_requests $$,
@@ -84,7 +85,10 @@ select pg_temp.check('nobody can ask to be made an admin',
   request_access('Selvam', '9500000014', 'admin', null), 'wants');
 
 -- Asking twice is the same person pressing the button again.
-select pg_temp.check('a second ask on the same number says sent',
+-- A second ask while the first is waiting is the same person pressing
+-- the button again. Told 'sent', and NOT given a row id, because no row
+-- was written and no account should be made for it.
+select pg_temp.check('a second ask on the same number says sent, with no new row',
   request_access('Selvam again', '9500000011', 'judge', null), 'sent');
 
 reset role;
@@ -152,11 +156,30 @@ select pg_temp.check('and it is on the record with who did it',
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 select pg_temp.check('a declined number may ask again later',
-  request_access('Selvam', '9500000011', 'judge', null), 'sent');
+  left(request_access('Selvam', '9500000011', 'judge', null), 5), 'sent:');
 reset role;
 
 select pg_temp.check('which is a new, waiting request',
   (select count(*)::text from access_requests
     where phone = '9500000011' and status = 'pending'), '1');
+
+
+-- ===== D86: the PIN is nowhere on the request =====
+select pg_temp.check('the request holds no column that could carry a PIN',
+  (select count(*)::text from information_schema.columns
+    where table_name = 'access_requests'
+      and column_name ~* 'pin|password|secret'), '0');
+
+select pg_temp.check('what it holds instead is the account id',
+  (select count(*)::text from information_schema.columns
+    where table_name = 'access_requests' and column_name = 'auth_user_id'), '1');
+
+-- Anon cannot reach the two functions the server uses to attach or drop
+-- the account behind a request.
+select pg_temp.check('anon cannot attach an account to a request',
+  has_function_privilege('anon', 'attach_request_account(uuid,uuid)', 'execute')::text, 'false');
+
+select pg_temp.check('nor abandon one',
+  has_function_privilege('anon', 'abandon_request(uuid)', 'execute')::text, 'false');
 
 rollback;

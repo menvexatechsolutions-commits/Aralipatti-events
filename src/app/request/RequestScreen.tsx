@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { AppShell, Card, Field, LanguageToggle, PrimaryButton } from "@/components/ui";
 import { useLang } from "@/i18n/LanguageProvider";
+import { PIN_LENGTH } from "@/lib/auth/phone";
 import { requestAccess } from "./actions";
 
 export default function RequestScreen() {
   const { t } = useLang();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [pin, setPin] = useState("");
   const [wants, setWants] = useState<"organiser" | "judge">("organiser");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
@@ -72,6 +74,23 @@ export default function RequestScreen() {
             />
           </Field>
 
+          {/* They choose it, and it is never written down anywhere -
+              it goes straight to be hashed. That is the whole reason
+              they are asked now instead of being read one out over a
+              noisy ground later. (D86) */}
+          <Field id="rq-pin" label={t.request.pin} hint={t.request.pinHint}>
+            <input
+              id="rq-pin"
+              value={pin}
+              onChange={(e) => { setPin(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(null); }}
+              inputMode="numeric"
+              maxLength={6}
+              autoComplete="new-password"
+              placeholder={"\u2022".repeat(PIN_LENGTH)}
+              className="h-12 w-full rounded-field border border-field-line bg-field px-3 text-[18px] tracking-[6px] tabular-nums outline-none focus:border-maroon"
+            />
+          </Field>
+
           <div>
             <p className="text-[12px] font-semibold text-muted">{t.request.wants}</p>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -111,11 +130,12 @@ export default function RequestScreen() {
           <PrimaryButton
             onClick={async () => {
               setError(null);
-              const r = await requestAccess({ name, phone, wants, note });
+              const r = await requestAccess({ name, phone, pin, wants, note });
               if ("error" in r) {
                 setError(
                   r.error === "name" ? t.request.errName
                   : r.error === "phone" ? t.request.errPhone
+                  : r.error === "pin" ? t.request.errPin
                   : r.error === "full" ? t.request.errFull
                   : t.request.errServer,
                 );
