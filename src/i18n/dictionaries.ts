@@ -43,6 +43,20 @@ export const ta = {
     signOut: "வெளியேறு",
     back: "திரும்பு",
   },
+
+  /* The three-up bar on the public screens. Short on purpose: these sit
+     side by side on a phone and must never wrap to a second line. */
+  pub: {
+    invitation: "அழைப்பு",
+    results: "முடிவுகள்",
+    signIn: "உள்நுழைவு",
+    shareTitle: "இந்த அழைப்பை பகிருங்கள்",
+    shareSub: "உறவினர்களுக்கு WhatsApp-இல் அனுப்புங்கள்",
+    shareDo: "பகிர்",
+    shareCopied: "இணைப்பு நகலெடுக்கப்பட்டது",
+    winnersSoFar: "இதுவரை வெளியிடப்பட்டவை",
+    topThree: "முதல் மூன்று",
+  },
   categories: {
     kids: "குழந்தைகள்",
     men: "ஆண்கள்",
@@ -695,6 +709,18 @@ export const en: Dict = {
     account: "My account",
     signOut: "Sign out",
     back: "Back",
+  },
+
+  pub: {
+    invitation: "Invitation",
+    results: "Results",
+    signIn: "Sign in",
+    shareTitle: "Share this invitation",
+    shareSub: "Send it to relatives on WhatsApp",
+    shareDo: "Share",
+    shareCopied: "Link copied",
+    winnersSoFar: "Published so far",
+    topThree: "First three",
   },
   categories: {
     kids: "Kids",

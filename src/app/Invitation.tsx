@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { AppShell, Card, KolamRule, LanguageToggle } from "@/components/ui";
+import {
+  AppShell,
+  Card,
+  KolamRule,
+  ProgrammeDay,
+  ProgrammeItem,
+  PublicMast,
+  PublicNav,
+} from "@/components/ui";
+import { ShareButton } from "@/components/ShareButton";
 import { useLang } from "@/i18n/LanguageProvider";
 
 /** Both halves are "tamil\u0000english". `when` may be empty. */
@@ -88,121 +97,156 @@ export default function Invitation({
   const cta = pickS(settings.ctaEn, settings.ctaTa) || t.invite.cta;
   const ctaSub = pickS(settings.ctaSubEn, settings.ctaSubTa) || t.invite.ctaSub;
 
+  // The programme, cut into days. `when` arrives as "15 Jan . 7:00",
+  // so the part before the dot is the day and the part after is the
+  // time. A line the admin wrote by hand may have neither, and still
+  // has to render.
+  const items = lines.map((line) => {
+    const when = pick(line.when, en);
+    const bits = when.split("\u00b7").map((b) => b.trim());
+    const hasBoth = bits.length === 2;
+    return {
+      day: hasBoth ? bits[0] : null,
+      time: hasBoth ? bits[1] : when || null,
+      what: pick(line.what, en),
+    };
+  });
+
   return (
     <AppShell>
-      <header className="shrink-0 bg-maroon-deep px-5 pb-[22px] pt-4 text-center text-[#FFF3DF]">
-        <div className="flex justify-end">
-          <LanguageToggle onDark />
-        </div>
+      <PublicMast
+        eyebrow={eyebrow}
+        place={place}
+        title={title}
+        dates={(en ? dates?.en : dates?.ta) || t.app.dates}
+      />
 
-        <KolamRule className="mx-auto mt-0.5 block" stroke="#E7B65C" />
-
-        <p className="mt-2.5 text-[11.5px] uppercase tracking-[2px] text-[#E7B65C]">
-          {eyebrow}
-        </p>
-        <p className="mt-[7px] text-[15px] font-semibold text-[#F6D7A8]">{place}</p>
-        <h1 className="mt-0.5 text-[36px] font-bold leading-[1.15] tracking-[-0.5px]">
-          {title}
-        </h1>
-        <p className="mt-2 inline-block rounded-full border border-[#C4786F] px-4 py-1.5 text-[13px] font-semibold">
-          {(en ? dates?.en : dates?.ta) || t.app.dates}
-        </p>
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-3.5 pt-4">
+      <div className="grain min-h-0 flex-1 overflow-y-auto px-[18px] pb-4 pt-4">
         {welcome ? (
-          <p className="text-center text-[13px] leading-[1.75] text-[#3D2F27]">{welcome}</p>
+          <p className="text-center text-[13.5px] leading-[1.8] text-[#3D2F27]">{welcome}</p>
         ) : null}
 
-        <h2 className="mb-[9px] mt-[18px] text-[13px] font-bold tracking-[0.3px]">
-          {heading}
-        </h2>
+        <KolamRule className="mx-auto my-3.5 block" />
 
-        <div className="rounded-card border border-line bg-white px-3.5 py-0.5">
-          {lines.length === 0 ? (
-            <p className="py-3 text-[12.5px] text-muted">{t.invite.timesLater}</p>
-          ) : (
-            lines.map((line, i) => (
-              <div
-                key={i}
-                className={`flex gap-[11px] py-[11px] ${
-                  i === lines.length - 1 ? "" : "border-b border-[#F3E9D8]"
-                }`}
-              >
-                {pick(line.when, en) ? (
-                  <span className="w-[74px] flex-none text-[11px] font-bold leading-[1.5] text-maroon">
-                    {pick(line.when, en)}
-                  </span>
-                ) : null}
-                <span className="text-[12.5px] leading-[1.5]">{pick(line.what, en)}</span>
-              </div>
-            ))
-          )}
-        </div>
+        {/* The one thing most people came for. It sits above the
+            programme, not under it, because somebody opening this on the
+            afternoon of the 15th wants the winners, not the timetable. */}
+        <Link
+          href="/results"
+          className="flex items-center gap-3 overflow-hidden rounded-tile bg-gradient-to-br from-maroon to-[#A02C27] px-4 py-[15px] text-[#FFF3DF] shadow-[0_3px_12px_#8E242033]"
+        >
+          <span className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-[13px] bg-white/15">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+              <path d="M7 5.5H4.5V7a3.5 3.5 0 0 0 3 3.4M17 5.5h2.5V7a3.5 3.5 0 0 1-3 3.4" />
+              <path d="M12 14v3.5M8.5 20.5h7" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold leading-tight">{cta}</span>
+            <span className="mt-[3px] block text-[11.5px] leading-snug text-[#F3C9A0]">{ctaSub}</span>
+          </span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true" className="flex-none">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </Link>
 
-        {lines.length > 0 && lines.every((l) => !pick(l.when, en)) ? (
-          <p className="mt-2 text-center text-[11px] text-muted">{t.invite.timesLater}</p>
+        <h2 className="mb-1 mt-5 text-[14px] font-extrabold tracking-[0.2px]">{heading}</h2>
+
+        {items.length === 0 ? (
+          <Card className="mt-2">
+            <p className="text-[12.5px] text-muted">{t.invite.timesLater}</p>
+          </Card>
+        ) : (
+          <div className="mt-1.5">
+            {items.map((it, i) => {
+              const newDay = it.day && it.day !== items[i - 1]?.day;
+              return (
+                <div key={i}>
+                  {newDay ? <ProgrammeDay label={it.day!} /> : null}
+                  <ProgrammeItem
+                    time={it.time}
+                    what={it.what}
+                    last={i === items.length - 1 || Boolean(items[i + 1]?.day && items[i + 1]?.day !== it.day)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {items.length > 0 && items.every((it) => !it.time) ? (
+          <p className="mt-1 text-center text-[11px] text-muted">{t.invite.timesLater}</p>
         ) : null}
 
         {gift ? (
-          <Card tone="warm" className="mt-3 flex items-center gap-2 px-3 py-2.5">
-            <svg
-              viewBox="0 0 24 24"
-              width="16"
-              height="16"
-              fill="none"
-              stroke="#8E2420"
-              strokeWidth="1.8"
-              aria-hidden="true"
-              className="flex-none"
-            >
-              <rect x="3.5" y="8.5" width="17" height="12" rx="2" />
-              <path d="M3.5 12.5h17M12 8.5V20.5" />
-              <path d="M12 8.5S9.5 3.5 7 5.5s2 3 5 3 7-1 5-3-5 3-5 3" />
-            </svg>
-            <span className="text-[11.5px] leading-[1.5] text-[#5C4A3E]">{gift}</span>
+          <Card tone="warm" className="mt-4 flex items-center gap-2.5">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-[11px] bg-white">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#8E2420" strokeWidth="1.8" aria-hidden="true">
+                <rect x="3.5" y="8.5" width="17" height="12" rx="2" />
+                <path d="M3.5 12.5h17M12 8.5V20.5" />
+                <path d="M12 8.5S9.5 3.5 7 5.5s2 3 5 3 7-1 5-3-5 3-5 3" />
+              </svg>
+            </span>
+            <span className="text-[12px] leading-[1.6] text-[#5C4A3E]">{gift}</span>
           </Card>
         ) : null}
 
         {closing ? (
-          <p className="mt-3 text-center text-[12.5px] leading-[1.7] text-[#3D2F27]">{closing}</p>
+          <>
+            <KolamRule className="mx-auto mb-2.5 mt-4 block" />
+            <p className="text-center text-[13px] leading-[1.75] text-[#3D2F27]">{closing}</p>
+          </>
         ) : null}
 
         {/* The donation board. Shown only when the admin has opened it;
             names and amounts only, never a phone number. (D55) */}
         {donors.open && donors.donors.length > 0 ? (
-          <Card className="mt-3.5">
-            <p className="text-center text-[13px] font-bold text-ink">{donorsTitle}</p>
-            <p className="mt-1 text-center text-[11px] leading-relaxed text-muted">
+          <Card className="mt-4">
+            <p className="text-center text-[14px] font-extrabold text-ink">{donorsTitle}</p>
+            <p className="mt-1 text-center text-[11.5px] leading-relaxed text-muted">
               {donorsNote}
             </p>
-            <KolamRule className="my-2.5" />
-            <ul className="flex flex-col gap-1.5">
+            <KolamRule className="mx-auto my-2.5 block" />
+            <ul className="flex flex-col gap-2">
               {donors.donors.map((d, i) => (
                 <li key={`${d.name}-${i}`} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 truncate text-[12.5px] text-[#3D2F27]">
                     {d.name}
                     {d.place ? <span className="text-muted"> · {d.place}</span> : null}
                   </span>
-                  <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-maroon">
+                  <span className="shrink-0 font-latin text-[12.5px] font-bold tabular-nums text-maroon">
                     ₹ {rupees(d.amount)}
                   </span>
                 </li>
               ))}
             </ul>
-            <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-[#EEDFC8] pt-2">
-              <span className="text-[12px] font-bold text-ink">{t.donors.received}</span>
-              <span className="text-[14px] font-bold tabular-nums text-maroon">
+            <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-line pt-2.5">
+              <span className="text-[12.5px] font-bold text-ink">{t.donors.received}</span>
+              <span className="font-latin text-[15px] font-extrabold tabular-nums text-maroon">
                 ₹ {rupees(donors.total)}
               </span>
             </div>
           </Card>
         ) : null}
 
+        {/* An invitation is made to be passed on. Before this the only
+            way was to copy the address out of the browser bar, which on
+            a village phone means it does not get passed on at all. */}
+        <div className="mt-4">
+          <ShareButton
+            title={title}
+            text={`${title} \u00b7 ${place}`}
+            label={t.pub.shareDo}
+            sub={t.pub.shareSub}
+            copied={t.pub.shareCopied}
+          />
+        </div>
+
         {settings.organiser || settings.contact ? (
-          <p className="mt-3.5 text-center text-[11px] leading-[1.7] text-muted">
+          <p className="mt-4 text-center text-[11.5px] leading-[1.75] text-muted">
             {settings.organiser ? `${t.invite.organisedBy}: ${settings.organiser}` : null}
-            {settings.organiser && settings.contact ? " · " : null}
+            {settings.organiser && settings.contact ? <br /> : null}
             {settings.contact ? (
               <>
                 {t.invite.contact}:{" "}
@@ -215,34 +259,12 @@ export default function Invitation({
         ) : null}
       </div>
 
-      <div className="shrink-0 border-t border-[#EEDFC8] bg-cream px-[18px] pb-[18px] pt-3">
-        <Link
-          href="/results"
-          className="flex h-[52px] items-center justify-center gap-2 rounded-card bg-maroon text-[14.5px] font-bold text-[#FFF3DF]"
-        >
-          <span>{cta}</span>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M5 12h13M13 6l6 6-6 6" />
-          </svg>
-        </Link>
-        <p className="mt-2 text-center text-[10.5px] text-muted">{ctaSub}</p>
-
-        {/* The way in for the people running the event. A button, not a
-            quiet link: an organiser arriving at 7am should see it without
-            looking, and nobody should have to be told a URL. It sits
-            below the main action, so a villager reading the invitation is
-            not led into a sign-in screen they have no account for. */}
-        <Link
-          href="/login"
-          className="mt-2.5 flex h-11 items-center justify-center gap-1.5 rounded-btn border border-[#E2CFB2] bg-white text-[12.5px] font-bold text-maroon"
-        >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
-          </svg>
-          {t.results.signIn}
-        </Link>
-
-      </div>
+      <PublicNav
+        here="invitation"
+        invitation={t.pub.invitation}
+        results={t.pub.results}
+        signIn={t.pub.signIn}
+      />
     </AppShell>
   );
 }
