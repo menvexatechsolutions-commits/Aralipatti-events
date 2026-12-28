@@ -78,10 +78,32 @@ export async function POST(request: Request) {
   // 3. Signed in. Two things can still be wrong, and both are told plainly,
   //    because only the real owner of the PIN ever reads them.
   if (!account) {
-    // An auth account with no profile row: half-created, and it has no role,
-    // so it must not hold a session.
+    // An auth account with no profile row has no role, so it must not
+    // hold a session. It never did - but it was turned away with a
+    // message about the server, which tells somebody waiting on an
+    // admin nothing at all.
+    //
+    // Since D86 this is the ordinary state of a request still waiting:
+    // the account exists so the PIN they chose never has to be written
+    // down, and the profile is what approval adds. So say which it is.
+    // Safe to say plainly, for the same reason the disabled message is:
+    // they got this far by typing the right PIN, so they are the owner.
     await supabase.auth.signOut();
-    return NextResponse.json({ ok: false, error: "no_profile" }, { status: 403 });
+
+    const { data: asked } = await service
+      .from("access_requests")
+      .select("status")
+      .eq("phone", phone)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const error =
+      asked?.status === "pending" ? "awaiting_approval"
+      : asked?.status === "declined" ? "request_declined"
+      : "no_profile";
+
+    return NextResponse.json({ ok: false, error }, { status: 403 });
   }
 
   if (account.is_active === false) {

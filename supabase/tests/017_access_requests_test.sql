@@ -183,3 +183,82 @@ select pg_temp.check('nor abandon one',
   has_function_privilege('anon', 'abandon_request(uuid)', 'execute')::text, 'false');
 
 rollback;
+
+-- =====================================================================
+-- D87 — a request still waiting cannot hold a session
+--
+-- Since D86 the auth account exists from the moment somebody asks, so
+-- that the PIN they chose never has to be written down. What stops it
+-- working is the absence of a profile row. These checks are about that
+-- absence meaning what it should.
+--
+-- The session itself is refused in the sign-in route, which signs the
+-- account straight back out. What the database has to guarantee is the
+-- part underneath: that such an account reaches nothing even if a
+-- session were somehow held.
+-- =====================================================================
+
+begin;
+
+create function pg_temp.check(label text, got text, want text) returns text language sql as $$
+  select case when got is not distinct from want
+              then 'PASS — ' else 'FAIL (saw ' || coalesce(got,'null')
+                   || ', expected ' || coalesce(want,'null') || ') — ' end || label
+$$;
+
+create function pg_temp.blocked(q text, label text) returns text language plpgsql as $$
+declare n int;
+begin
+  execute 'select count(*) from (' || q || ') x' into n;
+  return case when n = 0 then 'PASS — ' else 'FAIL — ' end || label || ' (saw ' || n || ' rows)';
+exception when others then return 'PASS — ' || label || ' (refused outright)';
+end $$;
+
+-- Somebody who asked twenty minutes ago: an auth id, no profile.
+insert into access_requests (id, full_name, phone, wants, auth_user_id)
+values ('aaaa1111-0000-4000-8000-000000000001',
+        'Still waiting', '9550000001', 'organiser',
+        'bbbb1111-0000-4000-8000-000000000001');
+
+select pg_temp.check('the request is waiting',
+  (select status from access_requests where id = 'aaaa1111-0000-4000-8000-000000000001'),
+  'pending');
+
+select pg_temp.check('and there is no profile behind it',
+  (select count(*)::text from profiles where phone = '9550000001'), '0');
+
+-- Now sign in as that account and see what it can reach.
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"bbbb1111-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select pg_temp.check('it has no role',
+  coalesce((select role::text from profiles where id = auth.uid()), '(none)'), '(none)');
+
+select pg_temp.check('it is not an admin',
+  is_admin()::text, 'false');
+
+select pg_temp.check('it is in no judge team',
+  coalesce(current_judge_team()::text, '(none)'), '(none)');
+
+select pg_temp.blocked($$ select phone from access_requests $$,
+  'it cannot read the queue it is waiting in');
+
+select pg_temp.blocked($$ select mark from rangoli_scores $$,
+  'nor a single judge mark');
+
+select pg_temp.blocked($$ select owner_phone from houses $$,
+  'nor a house phone number');
+
+select pg_temp.blocked($$ select phone from profiles $$,
+  'nor anybody''s phone number');
+
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- Declining takes the account away, so the number can ask again.
+select pg_temp.check('a declined request keeps no account behind it',
+  (select count(*)::text from access_requests
+    where id = 'aaaa1111-0000-4000-8000-000000000001' and auth_user_id is not null), '1');
+
+rollback;

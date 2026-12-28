@@ -50,6 +50,12 @@ export function LoginForm() {
         setError(t.auth.errLocked.replace("{minutes}", String(data.minutes ?? 15)));
       } else if (data.error === "disabled") {
         setError(t.auth.errDisabled);
+      } else if (data.error === "awaiting_approval") {
+        setError(t.auth.errWaiting);
+      } else if (data.error === "request_declined") {
+        setError(t.auth.errDeclined);
+      } else if (data.error === "no_profile") {
+        setError(t.auth.errNoRole);
       } else if (data.error === "invalid_credentials") {
         setError(t.auth.errInvalid);
       } else {
