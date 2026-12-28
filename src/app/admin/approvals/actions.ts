@@ -81,3 +81,71 @@ export async function correctResult(
   revalidatePath("/");
   return { ok: true };
 }
+
+
+/**
+ * Takes a published result back off the public page.
+ *
+ * Correcting was the only thing on offer, and it edits a typed name in
+ * place. That is no use when the wrong person was announced, or when a
+ * whole rangoli list went out on marks that then needed fixing - those
+ * need the row gone from the page, not reworded.
+ *
+ * Nothing is deleted. The row returns to the approval queue it came
+ * from, carrying the reason, and the audit log holds what the village
+ * saw and when it stopped. Republishing is the ordinary approve press.
+ */
+export async function withdrawResult(
+  id: string,
+  reason: string,
+): Promise<{ ok: true } | { error: string }> {
+  await requireRoleOrThrow("admin");
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { data, error } = await supabase.rpc("withdraw_result", {
+    p_id: id,
+    p_reason: reason,
+  });
+
+  if (error) return { error: error.message };
+  if (data === false) return { error: "That result is no longer published." };
+
+  revalidatePath("/admin/approvals");
+  revalidatePath("/admin");
+  revalidatePath("/results");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/**
+ * A whole competition's published result, taken back in one press.
+ *
+ * The rangoli case: forty-one rows went out together and must come back
+ * together, because a half-list on the public page is worse than either
+ * whole state.
+ */
+export async function withdrawCompetition(
+  competitionId: string,
+  reason: string,
+): Promise<{ ok: true; n: number } | { error: string }> {
+  await requireRoleOrThrow("admin");
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { data, error } = await supabase.rpc("withdraw_competition", {
+    p_competition_id: competitionId,
+    p_reason: reason,
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/approvals");
+  revalidatePath("/admin/rangoli");
+  revalidatePath("/admin");
+  revalidatePath("/results");
+  revalidatePath("/");
+  return { ok: true, n: (data as number) ?? 0 };
+}

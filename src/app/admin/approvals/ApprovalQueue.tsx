@@ -7,16 +7,19 @@ import { AdminShell } from "@/components/AdminShell";
 import { ApproveButton, Card, GhostButton, PlaceBadge, StatusChip } from "@/components/ui";
 import type { CompetitionRow, PersonRow } from "@/lib/db/competitions";
 import type { ResultRow } from "@/lib/db/results";
-import { approveCompetition, correctResult, sendBack } from "./actions";
+import { approveCompetition, correctResult, sendBack, withdrawCompetition, withdrawResult } from "./actions";
 
 export function ApprovalQueue({
   pending,
   published,
+  names,
   competitions,
   people,
 }: {
   pending: ResultRow[];
   published: ResultRow[];
+  /** id -> name, for a winner that is a house, a team or a registered player. */
+  names: Record<string, string>;
   competitions: CompetitionRow[];
   people: PersonRow[];
 }) {
@@ -26,6 +29,17 @@ export function ApprovalQueue({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const [why, setWhy] = useState("");
+
+  // A winner is a typed name, a player, a team or a house. Rangoli rows
+  // point at a house, so showing free_text_name alone left them blank.
+  const nameOf = (row: ResultRow) =>
+    row.free_text_name
+    ?? (row.house_id ? names[row.house_id] : null)
+    ?? (row.team_id ? names[row.team_id] : null)
+    ?? (row.participant_id ? names[row.participant_id] : null)
+    ?? "—";
   const [form, setForm] = useState({ name: "", father: "", reason: "" });
 
   const compById = new Map(competitions.map((c) => [c.id, c]));
@@ -139,16 +153,65 @@ export function ApprovalQueue({
                     <div key={row.id}>
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-[13px]">
-                          {row.position}. {row.free_text_name}
+                          {row.position}. {nameOf(row)}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => startCorrection(row)}
-                          className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-[#5C4A3E]"
-                        >
-                          {t.entry.correct}
-                        </button>
+                        <div className="flex shrink-0 gap-1.5">
+                          {/* Correcting edits a typed name in place, which
+                              is no use when the wrong person was
+                              announced. Only offered where there is a
+                              typed name to edit. */}
+                          {row.free_text_name ? (
+                            <button
+                              type="button"
+                              onClick={() => startCorrection(row)}
+                              className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-[#5C4A3E]"
+                            >
+                              {t.entry.correct}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => { setWithdrawing(row.id); setWhy(""); setCorrecting(null); }}
+                            className="rounded-full border border-[#E7C9BE] px-2.5 py-1 text-[11px] font-semibold text-maroon"
+                          >
+                            {t.entry.withdraw}
+                          </button>
+                        </div>
                       </div>
+
+                      {withdrawing === row.id ? (
+                        <div className="mt-2 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] p-3">
+                          <p className="text-[12px] leading-relaxed text-[#8E2420]">
+                            {t.entry.withdrawWhat}
+                          </p>
+                          <input
+                            value={why}
+                            onChange={(e) => setWhy(e.target.value)}
+                            placeholder={t.entry.withdrawWhy}
+                            className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-card px-3 py-2 text-[13px]"
+                          />
+                          <div className="mt-2 flex gap-2">
+                            <GhostButton onClick={() => setWithdrawing(null)} className="flex-1 text-[12px]">
+                              {t.admin.cancel}
+                            </GhostButton>
+                            <div className="flex-1">
+                              <ApproveButton
+                                busy={busy === `wd-${row.id}`}
+                                disabled={busy !== null || why.trim().length < 3}
+                                onClick={() =>
+                                  run(`wd-${row.id}`, async () => {
+                                    const r = await withdrawResult(row.id, why);
+                                    if (!("error" in r)) setWithdrawing(null);
+                                    return r;
+                                  })
+                                }
+                              >
+                                {t.entry.withdrawDo}
+                              </ApproveButton>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
 
                       {correcting === row.id ? (
                         <div className="mt-2 rounded-field bg-[#FFFCF5] p-3">
@@ -196,6 +259,53 @@ export function ApprovalQueue({
                     </div>
                   ))}
                 </div>
+
+                {/* Rangoli publishes forty-odd rows at once. Taking them
+                    back one at a time would leave the village looking at
+                    half a list, which is worse than either whole state. */}
+                {items.length > 1 ? (
+                  withdrawing === `all-${id}` ? (
+                    <div className="mt-2.5 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] p-3">
+                      <p className="text-[12px] leading-relaxed text-[#8E2420]">
+                        {t.entry.withdrawAllWhat.replace("{n}", String(items.length))}
+                      </p>
+                      <input
+                        value={why}
+                        onChange={(e) => setWhy(e.target.value)}
+                        placeholder={t.entry.withdrawWhy}
+                        className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-card px-3 py-2 text-[13px]"
+                      />
+                      <div className="mt-2 flex gap-2">
+                        <GhostButton onClick={() => setWithdrawing(null)} className="flex-1 text-[12px]">
+                          {t.admin.cancel}
+                        </GhostButton>
+                        <div className="flex-1">
+                          <ApproveButton
+                            busy={busy === `wdall-${id}`}
+                            disabled={busy !== null || why.trim().length < 3}
+                            onClick={() =>
+                              run(`wdall-${id}`, async () => {
+                                const r = await withdrawCompetition(id, why);
+                                if (!("error" in r)) setWithdrawing(null);
+                                return r;
+                              })
+                            }
+                          >
+                            {t.entry.withdrawDo}
+                          </ApproveButton>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setWithdrawing(`all-${id}`); setWhy(""); setCorrecting(null); }}
+                      className="mt-2.5 w-full rounded-btn border border-[#E7C9BE] py-2 text-[12px] font-bold text-maroon"
+                    >
+                      {t.entry.withdrawAll.replace("{n}", String(items.length))}
+                    </button>
+                  )
+                ) : null}
               </Card>
             ))}
           </div>
