@@ -40,6 +40,10 @@ const PUBLIC = [
   ["/request", [200]],
   ["/robots.txt", [200]],
   ["/api/health", [200, 503]],
+  // Answers {role: null} for a villager. If this ever 404s the public
+  // footer quietly keeps saying "sign in" to a signed-in admin, who then
+  // has no way home, so it is worth catching here rather than in a field.
+  ["/api/auth/whoami", [200]],
 ];
 
 let failed = 0;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { KolamCorner } from "./Kolam";
 import { LanguageToggle } from "./LanguageToggle";
+import { PublicHomeSlot } from "./PublicHomeSlot";
 
 /**
  * The chrome of the four screens the whole village sees: the invitation,
@@ -148,12 +149,10 @@ export function PublicNav({
   here,
   invitation,
   results,
-  signIn,
 }: {
   here: PublicWhere;
   invitation: string;
   results: string;
-  signIn: string;
 }) {
   const items: { key: PublicWhere; href: string; label: string; icon: ReactNode }[] = [
     {
@@ -176,16 +175,6 @@ export function PublicNav({
           <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
           <path d="M7 5.5H4.5V7a3.5 3.5 0 0 0 3 3.4M17 5.5h2.5V7a3.5 3.5 0 0 1-3 3.4" />
           <path d="M12 14v3.5M8.5 20.5h7" />
-        </svg>
-      ),
-    },
-    {
-      key: "signin",
-      href: "/login",
-      label: signIn,
-      icon: (
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
         </svg>
       ),
     },
@@ -212,6 +201,7 @@ export function PublicNav({
             </Link>
           );
         })}
+        <PublicHomeSlot on={here === "signin"} />
       </div>
     </nav>
   );

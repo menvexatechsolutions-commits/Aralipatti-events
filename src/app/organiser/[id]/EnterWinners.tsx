@@ -18,6 +18,7 @@ import {
 import { fill } from "@/i18n/fill";
 import type { ResultRow } from "@/lib/db/results";
 import { submitWinners } from "../actions";
+import { MicButton, VoiceHint } from "@/components/ui/MicButton";
 import { CircleDraw, clearCircleDraft, type CirclePlace } from "./CircleDraw";
 
 type Competition = {
@@ -211,7 +212,8 @@ export function EnterWinners({
 
         {isCircle && !locked ? null : (
         <>
-        <p className="mb-2 text-[13px] font-bold text-muted">{t.work.whoWon}</p>
+        <p className="mb-1 text-[13px] font-bold text-muted">{t.work.whoWon}</p>
+        {locked ? null : <VoiceHint className="mb-2" />}
 
         <div className="flex flex-col gap-2.5">
           {rows.map((row, index) => {
@@ -275,33 +277,51 @@ export function EnterWinners({
                     </select>
                   ) : (
                     <>
-                      <input
-                        list="known-names"
-                        disabled={locked}
-                        value={row.name}
-                        onChange={(e) => {
-                          const match = knownNames.find((k) => k.name === e.target.value);
-                          update(index, {
-                            name: e.target.value,
-                            ...(match?.father ? { father: match.father } : {}),
-                          });
-                        }}
-                        placeholder={t.entry.winnerName}
-                        aria-label={t.entry.winnerName}
-                        className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15.5px] font-semibold disabled:text-muted"
-                      />
+                      <div className="flex items-stretch gap-2">
+                        <input
+                          list="known-names"
+                          disabled={locked}
+                          value={row.name}
+                          onChange={(e) => {
+                            const match = knownNames.find((k) => k.name === e.target.value);
+                            update(index, {
+                              name: e.target.value,
+                              ...(match?.father ? { father: match.father } : {}),
+                            });
+                          }}
+                          placeholder={t.entry.winnerName}
+                          aria-label={t.entry.winnerName}
+                          className="min-h-tap min-w-0 flex-1 rounded-field border border-field-line bg-field px-3 py-2.5 text-[15.5px] font-semibold disabled:text-muted"
+                        />
+                        {/* Speak the name instead of typing it. Whatever
+                            comes back is read in the box before it is sent. */}
+                        {locked ? null : (
+                          <MicButton
+                            label={t.voice.speakName}
+                            onHeard={(heard) => update(index, { name: heard })}
+                          />
+                        )}
+                      </div>
                       {/* A lucky circle never asks for a father's name, and a
                           sent result that has none should not show an empty
                           grey box where a name ought to be. */}
                       {isCircle || (locked && !row.father.trim()) ? null : (
-                        <input
-                          disabled={locked}
-                          value={row.father}
-                          onChange={(e) => update(index, { father: e.target.value })}
-                          placeholder={t.entry.fatherName}
-                          aria-label={t.entry.fatherName}
-                          className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
-                        />
+                        <div className="mt-2 flex items-stretch gap-2">
+                          <input
+                            disabled={locked}
+                            value={row.father}
+                            onChange={(e) => update(index, { father: e.target.value })}
+                            placeholder={t.entry.fatherName}
+                            aria-label={t.entry.fatherName}
+                            className="min-h-tap min-w-0 flex-1 rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
+                          />
+                          {locked ? null : (
+                            <MicButton
+                              label={t.entry.fatherName}
+                              onHeard={(heard) => update(index, { father: heard })}
+                            />
+                          )}
+                        </div>
                       )}
                     </>
                   )}

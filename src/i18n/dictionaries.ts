@@ -46,6 +46,12 @@ export const ta = {
 
   /* The three-up bar on the public screens. Short on purpose: these sit
      side by side on a phone and must never wrap to a second line. */
+  voice: {
+    speak: "பேசி உள்ளிடுங்கள்",
+    speakName: "பெயரைப் பேசுங்கள்",
+    hint: "பெயரைத் தட்டச்சு செய்ய வேண்டாம் — ஒலிவாங்கியை அழுத்தி பேசுங்கள். கேட்டது பெட்டியில் வரும்; அனுப்பும் முன் படித்துப் பாருங்கள்.",
+  },
+
   pub: {
     invitation: "அழைப்பு",
     results: "முடிவுகள்",
@@ -769,6 +775,12 @@ export const en: Dict = {
     account: "My account",
     signOut: "Sign out",
     back: "Back",
+  },
+
+  voice: {
+    speak: "Speak instead of typing",
+    speakName: "Say the name",
+    hint: "No need to type the name - press the microphone and say it. What it hears lands in the box; read it before you send.",
   },
 
   pub: {

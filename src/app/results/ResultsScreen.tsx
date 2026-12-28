@@ -219,7 +219,6 @@ export default function ResultsScreen({
         here="results"
         invitation={t.pub.invitation}
         results={t.pub.results}
-        signIn={t.pub.signIn}
       />
     </AppShell>
   );

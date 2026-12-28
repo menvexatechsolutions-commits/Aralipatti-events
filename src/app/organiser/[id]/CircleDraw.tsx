@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, DashedButton } from "@/components/ui";
+import { MicButton, VoiceHint } from "@/components/ui/MicButton";
 import { useLang } from "@/i18n/LanguageProvider";
 import { fill } from "@/i18n/fill";
 
@@ -128,19 +129,23 @@ export function CircleDraw({
             </p>
           </div>
         </div>
-        <input
-          disabled={locked}
-          value={survivor}
-          onChange={(e) => setSurvivor(e.target.value)}
-          placeholder={t.entry.winnerName}
-          aria-label={t.circle.lastStanding}
-          className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15.5px] font-semibold disabled:text-muted"
-        />
+        <div className="mt-2.5 flex items-stretch gap-2">
+          <input
+            disabled={locked}
+            value={survivor}
+            onChange={(e) => setSurvivor(e.target.value)}
+            placeholder={t.entry.winnerName}
+            aria-label={t.circle.lastStanding}
+            className="min-h-tap min-w-0 flex-1 rounded-field border border-field-line bg-field px-3 py-2.5 text-[15.5px] font-semibold disabled:text-muted"
+          />
+          {locked ? null : <MicButton label={t.voice.speakName} onHeard={setSurvivor} />}
+        </div>
       </Card>
 
       {!locked ? (
         <Card className="mb-3">
           <p className="text-[12.5px] font-bold">{t.circle.wentOut}</p>
+          <VoiceHint className="mt-1" />
           <div className="mt-2 flex gap-2">
             <input
               value={typing}
@@ -149,6 +154,10 @@ export function CircleDraw({
               placeholder={t.entry.winnerName}
               aria-label={t.circle.wentOut}
               className="min-h-tap min-w-0 flex-1 rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
+            />
+            <MicButton
+              label={t.voice.speakName}
+              onHeard={(heard) => { setTyping(heard); }}
             />
             <button
               type="button"

@@ -263,7 +263,6 @@ export default function Invitation({
         here="invitation"
         invitation={t.pub.invitation}
         results={t.pub.results}
-        signIn={t.pub.signIn}
       />
     </AppShell>
   );

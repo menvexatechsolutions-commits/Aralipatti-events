@@ -50,7 +50,6 @@ export function LoginChrome({ children }: { children: ReactNode }) {
         here="signin"
         invitation={t.pub.invitation}
         results={t.pub.results}
-        signIn={t.pub.signIn}
       />
     </AppShell>
   );

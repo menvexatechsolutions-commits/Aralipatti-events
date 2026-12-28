@@ -38,7 +38,6 @@ export default function RequestScreen() {
           here="signin"
           invitation={t.pub.invitation}
           results={t.pub.results}
-          signIn={t.pub.signIn}
         />
       </AppShell>
     );
@@ -161,7 +160,6 @@ export default function RequestScreen() {
         here="signin"
         invitation={t.pub.invitation}
         results={t.pub.results}
-        signIn={t.pub.signIn}
       />
     </AppShell>
   );
