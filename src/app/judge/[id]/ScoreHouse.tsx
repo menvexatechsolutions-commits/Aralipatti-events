@@ -1,10 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
-import { Card, GhostButton, LanguageToggle, PrimaryButton, Stepper, StatusChip } from "@/components/ui";
+import {
+  AppShell,
+  Card,
+  GhostButton,
+  HeaderChip,
+  PrimaryButton,
+  Stepper,
+  WorkAction,
+  WorkBody,
+  WorkHeader,
+} from "@/components/ui";
+import { fill } from "@/i18n/fill";
 import { fixHouse, saveMark } from "../actions";
 
 type House = { id: string; house_no: string | null; owner_name: string; street: string | null; status: string };
@@ -41,6 +51,8 @@ export function ScoreHouse({
     street: house.street ?? "",
   });
   const [fixError, setFixError] = useState<string | null>(null);
+  /** Asking before recording that a house put out no kolam at all. */
+  const [askNoKolam, setAskNoKolam] = useState(false);
 
   async function save() {
     if (mark === null) return;
@@ -54,67 +66,109 @@ export function ScoreHouse({
     router.refresh();
   }
 
-  const quick = [60, 70, 80, 90];
+  // Judges mark in tens and then nudge. These are the rungs they
+  // actually use; the stepper does the nudging.
+  /**
+   * A house that put out no kolam.
+   *
+   * The server action, the policy and the house list have all known
+   * about this since the start, and nothing ever called it: a judge
+   * standing at a bare doorstep had no way to say so, and the house sat
+   * in their pending list for the rest of the morning. It is allowed
+   * only while nobody has marked the house, which is the same window
+   * that lets a name be corrected.
+   */
+  async function noKolam() {
+    setBusy(true);
+    setError(null);
+    const result = await saveMark(house.id, null);
+    setBusy(false);
+    if ("error" in result) { setError(result.error); setAskNoKolam(false); return; }
+    router.push("/judge");
+    router.refresh();
+  }
+
+  const quick = [50, 60, 70, 80, 90, 100];
+
+  const houseLine = house.house_no
+    ? `${house.house_no} \u00b7 ${house.owner_name}`
+    : house.owner_name;
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-cream text-ink">
-      <header className="bg-maroon-deep px-4 py-3 text-cream">
-        <div className="flex items-center justify-between">
-          <Link href="/judge" className="text-[12px] opacity-80">← {t.admin.back}</Link>
-          <LanguageToggle onDark />
-        </div>
-        <h1 className="mt-1.5 text-[17px] font-bold">
-          {house.house_no ? `${house.house_no} · ` : ""}{house.owner_name}
-        </h1>
-        {house.street ? <p className="text-[12px] opacity-80">{house.street}</p> : null}
+    <AppShell>
+      <WorkHeader
+        back="/judge"
+        backLabel={t.judge.houses}
+        crumb={t.work.judging}
+        title={houseLine}
+        sub={house.street}
+        chip={
+          locked ? (
+            <HeaderChip tone="done">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
+                <path d="M4 12.5l5 5L20 7" />
+              </svg>
+              {t.judge.submitted}
+            </HeaderChip>
+          ) : existing !== null ? (
+            <HeaderChip tone="quiet">{fill(t.work.gaveBefore, { n: existing })}</HeaderChip>
+          ) : null
+        }
+        extra={
+          /* A name mistyped at a gate used to mean ringing the admin on
+             the morning they are busiest. A judge can put it right while
+             nobody has marked the house; after that it belongs to every
+             team and only the admin may touch it (D81). */
+          fixable && !fixing ? (
+            <button
+              type="button"
+              onClick={() => { setFixing(true); setFixError(null); }}
+              className="flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#C4786F] bg-black/15 px-3 text-[11.5px] font-bold text-gold-warm"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+              </svg>
+              {t.judge.fixName}
+            </button>
+          ) : null
+        }
+      />
 
-        {/* A name mistyped at a gate used to mean ringing the admin, on
-            the morning they are busiest. A judge can put it right while
-            nobody has marked the house; after that it belongs to every
-            team and only the admin may touch it (D81). */}
-        {fixable && !fixing ? (
-          <button
-            type="button"
-            onClick={() => { setFixing(true); setFixError(null); }}
-            className="mt-1.5 text-[11.5px] font-semibold underline underline-offset-2 opacity-85"
-          >
-            {t.judge.fixName}
-          </button>
-        ) : null}
-      </header>
-
-      <div className="flex-1 p-4">
+      <WorkBody>
         {fixing ? (
-          <Card className="mb-3">
-            <p className="text-[13px] font-bold text-ink">{t.judge.fixTitle}</p>
-            <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t.judge.fixSub}</p>
+          <Card tone="accent" className="mb-3">
+            <p className="text-[14px] font-bold text-ink">{t.judge.fixTitle}</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted">{t.judge.fixSub}</p>
 
             <input
               value={fix.name}
               onChange={(e) => setFix({ ...fix, name: e.target.value })}
               placeholder={t.judge.ownerName}
-              className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
+              aria-label={t.judge.ownerName}
+              className="min-h-tap mt-3 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
             />
             <div className="mt-2 grid grid-cols-2 gap-2">
               <input
                 value={fix.houseNo}
                 onChange={(e) => setFix({ ...fix, houseNo: e.target.value })}
                 placeholder={t.judge.houseNo}
+                aria-label={t.judge.houseNo}
                 className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
               />
               <input
                 value={fix.street}
                 onChange={(e) => setFix({ ...fix, street: e.target.value })}
                 placeholder={t.judge.street}
+                aria-label={t.judge.street}
                 className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
               />
             </div>
 
             {fixError ? (
-              <p className="mt-2 text-[12px] font-semibold text-maroon">{fixError}</p>
+              <p className="mt-2 text-[12.5px] font-semibold text-maroon">{fixError}</p>
             ) : null}
 
-            <div className="mt-2.5 flex gap-2">
+            <div className="mt-3 flex gap-2">
               <GhostButton onClick={() => setFixing(false)} className="flex-1">
                 {t.admin.cancel}
               </GhostButton>
@@ -136,60 +190,108 @@ export function ScoreHouse({
         ) : null}
 
         {locked ? (
-          <Card tone="accent" className="mb-3">
-            <StatusChip tone="done">{t.judge.submitted}</StatusChip>
-            <p className="mt-2 text-[12px] leading-relaxed text-[#5C4A3E]">{t.judge.waitingOthers}</p>
+          <Card tone="warm" className="mb-3">
+            <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">{t.judge.waitingOthers}</p>
           </Card>
         ) : null}
 
-        <Card>
-          <p className="text-center text-[11.5px] font-semibold uppercase tracking-wide text-muted">
-            {t.judge.mark} · {t.judge.outOf100}
+        {/* The mark is the whole screen. Nothing competes with it. */}
+        <Card className="pb-5 pt-4">
+          <p className="text-center text-[12px] font-bold text-muted">
+            {t.work.yourMark} · {t.judge.outOf100}
           </p>
 
-          <div className="mt-4 flex items-center justify-center gap-5">
-            <Stepper value={mark} onChange={setMark} min={0} max={100} size="lg" fallback={80} />
+          <div className="mt-3">
+            {locked ? (
+              <p className="text-center font-latin text-[56px] font-extrabold leading-none text-maroon">
+                {mark ?? "—"}
+              </p>
+            ) : (
+              <Stepper value={mark} onChange={setMark} min={0} max={100} size="lg" fallback={80} />
+            )}
           </div>
 
           {!locked ? (
-            <div className="mt-5 flex justify-center gap-2">
-              {quick.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setMark(n)}
-                  className={`min-h-tap w-14 rounded-full border text-[14px] font-bold ${
-                    mark === n ? "border-maroon bg-maroon text-cream" : "border-line bg-field text-[#5C4A3E]"
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
+            <>
+              <p className="mt-5 text-center text-[11px] font-semibold text-muted">
+                {t.work.quickMark}
+              </p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {quick.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setMark(n)}
+                    aria-pressed={mark === n}
+                    className={`min-h-tap rounded-btn border font-latin text-[17px] font-extrabold ${
+                      mark === n
+                        ? "border-maroon bg-maroon text-[#FFF3DF]"
+                        : "border-field-line bg-field text-[#5C4A3E]"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </>
           ) : null}
         </Card>
 
         {error ? (
-          <p role="alert" className="mt-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12px] text-[#8E2420]">
+          <p
+            role="alert"
+            className="mt-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12.5px] text-[#8E2420]"
+          >
             {error}
           </p>
         ) : null}
+      </WorkBody>
 
-        {!locked ? (
-          <div className="mt-4">
+      <WorkAction>
+        {locked ? (
+          <GhostButton onClick={() => router.push("/judge")} className="w-full">
+            {t.judge.houses}
+          </GhostButton>
+        ) : askNoKolam ? (
+          <div className="rounded-field border border-[#E9C98F] bg-[#FFF8EC] p-3">
+            <p className="text-[13px] font-bold leading-snug">{t.judge.noKolamAsk}</p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-[#6B5340]">
+              {t.judge.noKolamWhat}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <GhostButton onClick={() => setAskNoKolam(false)} className="flex-1 text-[12.5px]">
+                {t.admin.keepIt}
+              </GhostButton>
+              <button
+                type="button"
+                onClick={noKolam}
+                disabled={busy}
+                className="min-h-tap flex-1 rounded-btn bg-maroon text-[12.5px] font-bold text-[#FFF3DF] disabled:opacity-50"
+              >
+                {t.judge.noKolamDo}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
             <PrimaryButton onClick={save} busy={busy} disabled={busy || mark === null}>
               {busy ? t.admin.saving : saved ? t.judge.saved : t.judge.save}
             </PrimaryButton>
-            <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
-              {t.judge.noKolam} — {t.admin.back}
-            </p>
-          </div>
-        ) : (
-          <div className="mt-4">
-            <GhostButton onClick={() => router.push("/judge")} className="w-full">{t.admin.back}</GhostButton>
-          </div>
+
+            {/* Only while nobody has marked it — the same window that
+                lets a mistyped name be put right. */}
+            {fixable ? (
+              <button
+                type="button"
+                onClick={() => setAskNoKolam(true)}
+                className="mt-2 min-h-[42px] w-full rounded-btn border border-field-line text-[12.5px] font-bold text-muted"
+              >
+                {t.judge.noKolam}
+              </button>
+            ) : null}
+          </>
         )}
-      </div>
-    </main>
+      </WorkAction>
+    </AppShell>
   );
 }

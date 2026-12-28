@@ -2,9 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useLang } from "@/i18n/LanguageProvider";
-import { Card, DashedButton, GhostButton, LanguageToggle, PlaceBadge, PrimaryButton, StatusChip } from "@/components/ui";
+import {
+  AppShell,
+  Card,
+  DashedButton,
+  GhostButton,
+  HeaderChip,
+  HeaderLink,
+  PrimaryButton,
+  WorkAction,
+  WorkBody,
+  WorkHeader,
+} from "@/components/ui";
+import { fill } from "@/i18n/fill";
 import type { ResultRow } from "@/lib/db/results";
 import { submitWinners } from "../actions";
 
@@ -119,120 +130,140 @@ export function EnterWinners({
   const filled = rows.filter((r) => r.name.trim()).length;
   const locked = published || pending;
 
+  const needsList =
+    competition.type === "team" || competition.type === "registered_individual";
+
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-cream text-ink">
-      <header className="bg-maroon-deep px-4 py-3 text-cream">
-        <div className="flex items-center justify-between">
-          <Link href="/organiser" className="text-[12px] opacity-80">← {t.admin.back}</Link>
-          {competition.type === "team" || competition.type === "registered_individual" ? (
-            /* The two screens for one competition, each reachable from the
-               other. An organiser standing at the pitch should not have to
-               go home and come back to see who is registered. */
-            <Link href={`/register/${competition.id}`} className="text-[12px] font-semibold underline opacity-90">
-              {t.reg.title}
-            </Link>
-          ) : null}
-          <LanguageToggle onDark />
-        </div>
-        <h1 className="mt-1.5 text-[16.5px] font-bold">
-          {lang === "ta" ? competition.name_ta : competition.name_en}
-        </h1>
-        <p className="text-[12px] opacity-80">
-          {t.entry.ofPlaces.replace("{n}", String(filled)).replace("{max}", String(competition.max_prize_places))}
-        </p>
-      </header>
-
-      <div className="flex-1 p-4">
-        {locked ? (
-          <Card tone="accent" className="mb-3">
-            <StatusChip tone={published ? "done" : "pending"}>
+    <AppShell>
+      <WorkHeader
+        back="/organiser"
+        backLabel={t.entry.myCompetitions}
+        crumb={t.work.winners}
+        title={lang === "ta" ? competition.name_ta : competition.name_en}
+        sub={fill(t.entry.ofPlaces, {
+          n: filled,
+          max: competition.max_prize_places,
+        })}
+        chip={
+          locked ? (
+            <HeaderChip tone={published ? "done" : "waiting"}>
               {published ? t.entry.published : t.entry.waitingApproval}
-            </StatusChip>
-          </Card>
-        ) : null}
+            </HeaderChip>
+          ) : null
+        }
+        extra={
+          /* The two screens for one competition, each reachable from the
+             other. An organiser standing at the pitch should not have to
+             go home and come back to see who is registered. */
+          needsList ? (
+            <HeaderLink href={`/register/${competition.id}`}>
+              {t.work.seeRegistered}
+            </HeaderLink>
+          ) : null
+        }
+      />
 
+      <WorkBody>
         {restored && !locked ? (
-          <Card tone="warm" className="mb-3">
+          <Card tone="warm" className="mb-3 flex items-center gap-2.5">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#8A5A10" strokeWidth="2" aria-hidden="true" className="flex-none">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7.5V12l3 2" />
+            </svg>
             <p className="text-[12px] text-[#5C4A3E]">{t.entry.draftSaved}</p>
           </Card>
         ) : null}
 
-        <div className="flex flex-col gap-2">
+        <p className="mb-2 text-[13px] font-bold text-muted">{t.work.whoWon}</p>
+
+        <div className="flex flex-col gap-2.5">
           {rows.map((row, index) => {
             const isBig = row.position <= competition.big_prize_places;
             return (
-              <Card key={row.position}>
-                <div className="flex items-center gap-2.5">
-                  <PlaceBadge place={row.position} motivational={!isBig} />
-                  <p className="flex-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <Card key={row.position} className="overflow-hidden p-0">
+                <div
+                  className={`flex items-center gap-2.5 px-3.5 py-2.5 ${
+                    isBig ? "bg-gold-tint" : "bg-tint-warm"
+                  }`}
+                >
+                  <EntryPlace place={row.position} quiet={!isBig} />
+                  <p className="min-w-0 flex-1 text-[12px] font-bold leading-snug text-[#5C4A3E]">
                     {isBig ? t.entry.bigPrize : t.entry.motivational}
                   </p>
                   {!locked && rows.length > 1 ? (
                     <button
                       type="button"
                       onClick={() => removeRow(index)}
-                      className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-[#8E2420]"
+                      className="flex min-h-[34px] flex-none items-center rounded-full border border-field-line bg-white px-3 text-[11.5px] font-bold text-maroon"
                     >
                       {t.entry.removeRow}
                     </button>
                   ) : null}
                 </div>
 
-                {entrants.length > 0 ? (
-                  /* A registered competition: pick the winner from the
-                     list. Retyping the team's name invites a second
-                     spelling of a team that is already in the app. */
-                  <select
-                    disabled={locked}
-                    value={row.entrantId ?? ""}
-                    onChange={(e) => {
-                      const picked = entrants.find((x) => x.id === e.target.value);
-                      update(index, {
-                        entrantId: picked?.id ?? null,
-                        entrantKind: picked?.kind ?? null,
-                        name: picked?.name ?? "",
-                        father: picked?.father ?? "",
-                      });
-                    }}
-                    className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px] disabled:text-muted"
-                  >
-                    <option value="">{t.entry.pickEntrant}</option>
-                    {entrants
-                      .filter(
-                        (x) =>
-                          // Somebody already placed cannot place again.
-                          x.id === row.entrantId ||
-                          !rows.some((other) => other.entrantId === x.id),
-                      )
-                      .map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name}
-                          {x.father ? ` — ${x.father}` : ""}
-                        </option>
-                      ))}
-                  </select>
-                ) : (
-                  <>
-                    <input
-                      list="known-names"
+                <div className="px-3.5 pb-3.5 pt-3">
+                  {entrants.length > 0 ? (
+                    /* A registered competition: pick the winner from the
+                       list. Retyping the team's name invites a second
+                       spelling of a team that is already in the app. */
+                    <select
                       disabled={locked}
-                      value={row.name}
+                      aria-label={t.entry.pickEntrant}
+                      value={row.entrantId ?? ""}
                       onChange={(e) => {
-                        const match = knownNames.find((k) => k.name === e.target.value);
-                        update(index, { name: e.target.value, ...(match?.father ? { father: match.father } : {}) });
+                        const picked = entrants.find((x) => x.id === e.target.value);
+                        update(index, {
+                          entrantId: picked?.id ?? null,
+                          entrantKind: picked?.kind ?? null,
+                          name: picked?.name ?? "",
+                          father: picked?.father ?? "",
+                        });
                       }}
-                      placeholder={t.entry.winnerName}
-                      className="min-h-tap mt-2.5 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px] disabled:text-muted"
-                    />
-                    <input
-                      disabled={locked}
-                      value={row.father}
-                      onChange={(e) => update(index, { father: e.target.value })}
-                      placeholder={t.entry.fatherName}
-                      className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
-                    />
-                  </>
-                )}
+                      className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px] disabled:text-muted"
+                    >
+                      <option value="">{t.entry.pickEntrant}</option>
+                      {entrants
+                        .filter(
+                          (x) =>
+                            // Somebody already placed cannot place again.
+                            x.id === row.entrantId ||
+                            !rows.some((other) => other.entrantId === x.id),
+                        )
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                            {x.father ? ` \u2014 ${x.father}` : ""}
+                          </option>
+                        ))}
+                    </select>
+                  ) : (
+                    <>
+                      <input
+                        list="known-names"
+                        disabled={locked}
+                        value={row.name}
+                        onChange={(e) => {
+                          const match = knownNames.find((k) => k.name === e.target.value);
+                          update(index, {
+                            name: e.target.value,
+                            ...(match?.father ? { father: match.father } : {}),
+                          });
+                        }}
+                        placeholder={t.entry.winnerName}
+                        aria-label={t.entry.winnerName}
+                        className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15.5px] font-semibold disabled:text-muted"
+                      />
+                      <input
+                        disabled={locked}
+                        value={row.father}
+                        onChange={(e) => update(index, { father: e.target.value })}
+                        placeholder={t.entry.fatherName}
+                        aria-label={t.entry.fatherName}
+                        className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
+                      />
+                    </>
+                  )}
+                </div>
               </Card>
             );
           })}
@@ -242,38 +273,55 @@ export function EnterWinners({
           {knownNames.map((k) => <option key={k.name} value={k.name} />)}
         </datalist>
 
-        {!locked ? (
-          <>
-            {rows.length < competition.max_prize_places ? (
-              <div className="mt-3">
-                <DashedButton onClick={addRow}>
-                  + {t.entry.addWinner} ({rows.length + 1}/{competition.max_prize_places})
-                </DashedButton>
-              </div>
-            ) : null}
-
-            <p className="mt-2 text-center text-[11px] text-muted">{t.entry.fewerOk}</p>
-
-            {error ? (
-              <p role="alert" className="mt-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12px] text-[#8E2420]">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="mt-3">
-              <PrimaryButton onClick={send} busy={busy} disabled={busy || filled === 0}>
-                {busy ? t.entry.sending : t.entry.sendToAdmin}
-              </PrimaryButton>
-            </div>
-          </>
-        ) : (
-          <div className="mt-4">
-            <GhostButton onClick={() => router.push("/organiser")} className="w-full">
-              {t.admin.back}
-            </GhostButton>
+        {!locked && rows.length < competition.max_prize_places ? (
+          <div className="mt-3">
+            <DashedButton onClick={addRow}>
+              + {t.entry.addWinner} ({rows.length + 1}/{competition.max_prize_places})
+            </DashedButton>
           </div>
+        ) : null}
+
+        {error ? (
+          <p
+            role="alert"
+            className="mt-3 rounded-field border border-[#E7C9BE] bg-[#FDF2EE] px-3 py-2.5 text-[12.5px] text-[#8E2420]"
+          >
+            {error}
+          </p>
+        ) : null}
+      </WorkBody>
+
+      <WorkAction note={locked ? null : t.entry.fewerOk}>
+        {locked ? (
+          <GhostButton onClick={() => router.push("/organiser")} className="w-full">
+            {t.entry.myCompetitions}
+          </GhostButton>
+        ) : (
+          <PrimaryButton onClick={send} busy={busy} disabled={busy || filled === 0}>
+            {busy ? t.entry.sending : t.entry.sendToAdmin}
+          </PrimaryButton>
         )}
-      </div>
-    </main>
+      </WorkAction>
+    </AppShell>
+  );
+}
+
+/** The place marker on the winner sheet. */
+function EntryPlace({ place, quiet }: { place: number; quiet: boolean }) {
+  const look = quiet
+    ? "bg-white text-[#6B584B]"
+    : place === 1
+      ? "bg-gold-soft text-[#4A3208]"
+      : place === 2
+        ? "bg-silver text-[#3A352D]"
+        : place === 3
+          ? "bg-bronze text-[#4A2D17]"
+          : "bg-white text-[#6B584B]";
+  return (
+    <span
+      className={`flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full font-latin text-[14px] font-extrabold ${look}`}
+    >
+      {place}
+    </span>
   );
 }

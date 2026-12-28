@@ -1,9 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
-import { AdminShell } from "@/components/AdminShell";
-import { Card, DashedButton, GhostButton, PrimaryButton, StatusChip } from "@/components/ui";
+import {
+  AppShell,
+  Card,
+  DashedButton,
+  GhostButton,
+  HeaderLink,
+  PrimaryButton,
+  StatusChip,
+  WorkBody,
+  WorkHeader,
+} from "@/components/ui";
 import { useLang } from "@/i18n/LanguageProvider";
 import {
   addMember, addPlayer, addStandin, addTeam,
@@ -26,9 +34,7 @@ export type PlayerRow = {
   gender: string | null;
 };
 
-function fill(s: string, vars: Record<string, string | number>) {
-  return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
-}
+import { fill } from "@/i18n/fill";
 
 export default function RegisterScreen({
   competitionId,
@@ -83,65 +89,91 @@ export default function RegisterScreen({
     />
   );
 
+  const head = (
+    <WorkHeader
+      back={backTo}
+      backLabel={t.common.back}
+      crumb={t.work.registering}
+      title={title}
+      sub={
+        needsRegistration
+          ? type === "team"
+            ? fill(t.reg.teamCount, { n: teams.length })
+            : fill(t.reg.playerCount, { n: players.length })
+          : null
+      }
+      extra={
+        /* The other half of this competition, one tap away. */
+        <HeaderLink href={`/organiser/${competitionId}`}>
+          {t.work.enterWinnersShort}
+        </HeaderLink>
+      }
+    />
+  );
+
   if (!needsRegistration) {
     return (
-      <AdminShell title={title} back={backTo}>
-        <Card tone="warm">
-          <h2 className="text-[14px] font-bold">{t.reg.notNeeded}</h2>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#4A3B32]">
-            {t.reg.notNeededSub}
-          </p>
-        </Card>
-        {error ? (
-          <p className="mt-2 text-[12.5px] font-semibold text-maroon" role="alert">{error}</p>
-        ) : null}
-        {standinSection}
-      </AdminShell>
+      <AppShell>
+        {head}
+        <WorkBody>
+          <Card tone="warm">
+            <h2 className="text-[14.5px] font-bold">{t.reg.notNeeded}</h2>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#4A3B32]">
+              {t.reg.notNeededSub}
+            </p>
+          </Card>
+          {error ? (
+            <p className="mt-2 text-[12.5px] font-semibold text-maroon" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {standinSection}
+        </WorkBody>
+      </AppShell>
     );
   }
 
   return (
-    <AdminShell title={title} back={backTo}>
-      {/* The other half of this competition, one tap away. */}
-      <Link
-        href={`/organiser/${competitionId}`}
-        className="mb-3 flex h-11 items-center justify-center rounded-btn border border-field-line bg-white text-[12.5px] font-bold text-maroon"
-      >
-        {t.entry.enterWinners} →
-      </Link>
+    <AppShell>
+      {head}
+      <WorkBody>
+        {!mine ? (
+          <Card tone="warm" className="mb-3 flex items-center gap-2.5">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#8A5A10" strokeWidth="2" aria-hidden="true" className="flex-none">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 8v5M12 16h.01" />
+            </svg>
+            <p className="text-[12px] leading-relaxed text-[#4A3B32]">{t.reg.readOnly}</p>
+          </Card>
+        ) : null}
 
-      {!mine ? (
-        <Card tone="warm" className="mb-3">
-          <p className="text-[12.5px] leading-relaxed text-[#4A3B32]">{t.reg.readOnly}</p>
-        </Card>
-      ) : null}
+        {error ? (
+          <p className="mb-2 text-[12.5px] font-semibold text-maroon" role="alert">
+            {error}
+          </p>
+        ) : null}
 
-      {error ? (
-        <p className="mb-2 text-[12.5px] font-semibold text-maroon" role="alert">
-          {error}
-        </p>
-      ) : null}
+        {type === "team" ? (
+          <TeamList
+            competitionId={competitionId}
+            teams={teams}
+            mine={mine}
+            pending={pending}
+            run={run}
+          />
+        ) : (
+          <PlayerList
+            competitionId={competitionId}
+            players={players}
+            mine={mine}
+            pending={pending}
+            run={run}
+          />
+        )}
 
-      {type === "team" ? (
-        <TeamList
-          competitionId={competitionId}
-          teams={teams}
-          mine={mine}
-          pending={pending}
-          run={run}
-        />
-      ) : (
-        <PlayerList
-          competitionId={competitionId}
-          players={players}
-          mine={mine}
-          pending={pending}
-          run={run}
-        />
-      )}
-
-      {standinSection}
-    </AdminShell>
+        {standinSection}
+      </WorkBody>
+    </AppShell>
   );
 }
 
@@ -185,7 +217,7 @@ function Standins({
                   type="button"
                   disabled={pending}
                   onClick={() => run(() => removeStandin(h.id, competitionId))}
-                  className="text-[11px] font-semibold text-muted underline disabled:opacity-40"
+                  className="min-h-[36px] flex-none rounded-full border border-field-line px-3 text-[11.5px] font-bold text-muted disabled:opacity-40"
                 >
                   {t.standin.remove}
                 </button>
@@ -199,12 +231,12 @@ function Standins({
         candidates.length === 0 ? (
           <p className="mt-2 text-[11.5px] text-muted">{t.standin.noneAvailable}</p>
         ) : (
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-col gap-2">
             <select
               value={picked}
               onChange={(e) => setPicked(e.target.value)}
               aria-label={t.standin.choose}
-              className="h-11 min-w-0 flex-1 rounded-field border border-field-line bg-field px-3 text-[13.5px] outline-none focus:border-maroon"
+              className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 text-[14px] outline-none focus:border-maroon"
             >
               <option value="">{t.standin.choose}</option>
               {candidates.map((c) => (
@@ -327,6 +359,7 @@ function Team({
   const { t } = useLang();
   const [name, setName] = useState("");
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   return (
     <Card>
@@ -355,7 +388,7 @@ function Team({
                   type="button"
                   disabled={pending}
                   onClick={() => run(() => removeMember(m.id, competitionId))}
-                  className="text-[11px] font-semibold text-muted underline disabled:opacity-40"
+                  className="min-h-[36px] flex-none rounded-full border border-field-line px-3 text-[11.5px] font-bold text-muted disabled:opacity-40"
                 >
                   {t.reg.remove}
                 </button>
@@ -375,7 +408,7 @@ function Team({
                 placeholder={t.reg.memberName}
                 aria-label={t.reg.memberName}
                 autoFocus
-                className="h-11 min-w-0 flex-1 rounded-field border border-field-line bg-field px-3 text-[13.5px] outline-none focus:border-maroon"
+                className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 text-[14px] outline-none focus:border-maroon"
               />
               <PrimaryButton
                 disabled={pending || !name.trim()}
@@ -394,14 +427,38 @@ function Team({
             <DashedButton onClick={() => setOpen(true)}>+ {t.reg.addMember}</DashedButton>
           )}
 
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => run(() => removeTeam(team.id, competitionId))}
-            className="mt-2 text-[11px] font-semibold text-muted underline disabled:opacity-40"
-          >
-            {t.reg.remove} — {team.name}
-          </button>
+          {asking ? (
+            <div className="mt-2.5 rounded-field border border-[#E9C98F] bg-[#FFF8EC] p-3">
+              <p className="text-[12.5px] font-bold leading-snug">
+                {fill(t.reg.confirmRemoveTeam, { name: team.name })}
+              </p>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#6B5340]">
+                {fill(t.reg.confirmRemoveTeamWhat, { n: team.members.length })}
+              </p>
+              <div className="mt-2.5 flex gap-2">
+                <GhostButton onClick={() => setAsking(false)} className="flex-1 text-[12.5px]">
+                  {t.admin.keepIt}
+                </GhostButton>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => run(() => removeTeam(team.id, competitionId))}
+                  className="min-h-tap flex-1 rounded-btn bg-maroon text-[12.5px] font-bold text-[#FFF3DF] disabled:opacity-50"
+                >
+                  {t.reg.confirmRemoveTeamDo}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setAsking(true)}
+              className="mt-2.5 min-h-[38px] w-full rounded-btn border border-field-line text-[11.5px] font-bold text-muted disabled:opacity-40"
+            >
+              {t.reg.remove} — {team.name}
+            </button>
+          )}
         </div>
       ) : null}
     </Card>
@@ -458,7 +515,7 @@ function PlayerList({
                   type="button"
                   disabled={pending}
                   onClick={() => run(() => removePlayer(p.registrationId, competitionId))}
-                  className="text-[11px] font-semibold text-muted underline disabled:opacity-40"
+                  className="min-h-[36px] flex-none rounded-full border border-field-line px-3 text-[11.5px] font-bold text-muted disabled:opacity-40"
                 >
                   {t.reg.remove}
                 </button>

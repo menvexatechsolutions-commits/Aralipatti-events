@@ -13,3 +13,4 @@ export { Stepper } from "./Stepper";
 export * from "./Home";
 export * from "./Kolam";
 export * from "./Public";
+export * from "./Work";

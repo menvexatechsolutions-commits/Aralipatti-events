@@ -57,6 +57,20 @@ export const ta = {
     winnersSoFar: "இதுவரை வெளியிடப்பட்டவை",
     topThree: "முதல் மூன்று",
   },
+
+  /* The crumb worn at the top of a working screen, so the person always
+     knows which job they are inside. */
+  work: {
+    judging: "கோல மதிப்பீடு",
+    winners: "வெற்றியாளர்கள்",
+    registering: "பதிவு",
+    yourMark: "உங்கள் மதிப்பெண்",
+    gaveBefore: "இதற்கு முன் நீங்கள் {n} கொடுத்தீர்கள்",
+    quickMark: "விரைவாக",
+    whoWon: "யார் வென்றார்கள்?",
+    seeRegistered: "பதிவு பட்டியல்",
+    enterWinnersShort: "வெற்றியாளர்",
+  },
   categories: {
     kids: "குழந்தைகள்",
     men: "ஆண்கள்",
@@ -363,6 +377,9 @@ export const ta = {
     teamsSubmitted: "{done} / {total} குழுக்கள் அனுப்பிவிட்டன",
     errSave: "சேமிக்க முடியவில்லை.",
     noTeam: "உங்களுக்கு நடுவர் குழு ஒதுக்கப்படவில்லை. நிர்வாகியிடம் கேளுங்கள்.",
+    noKolamAsk: "இந்த வீட்டில் கோலம் இல்லை என்று பதிவிடவா?",
+    noKolamWhat: "இந்த வீடு எந்த குழுவின் பட்டியலிலும் மதிப்பெண் காத்திராது. வேறு குழு மதிப்பெண் கொடுத்த பிறகு இதை நிர்வாகியால் மட்டுமே மாற்ற முடியும்.",
+    noKolamDo: "ஆம், கோலம் இல்லை",
   },
   rangoli: {
     title: "கோலப் போட்டி",
@@ -603,6 +620,9 @@ export const ta = {
     saving: "சேமிக்கிறது…",
     registeredBy: "பதிவு செய்தவர்",
     readOnly: "இந்தப் போட்டி உங்களுக்கு ஒதுக்கப்படவில்லை. பார்க்க மட்டும் முடியும்.",
+    confirmRemoveTeam: "{name} அணியை நீக்கவா?",
+    confirmRemoveTeamWhat: "அணியுடன் அதன் {n} வீரர்கள் பெயர்களும் நீக்கப்படும். மீண்டும் சேர்க்க வேண்டியிருக்கும்.",
+    confirmRemoveTeamDo: "ஆம், நீக்கு",
   },
   standin: {
     title: "மாற்று ஏற்பாட்டாளர்",
@@ -721,6 +741,18 @@ export const en: Dict = {
     shareCopied: "Link copied",
     winnersSoFar: "Published so far",
     topThree: "First three",
+  },
+
+  work: {
+    judging: "Judging the kolam",
+    winners: "Winners",
+    registering: "Registration",
+    yourMark: "Your mark",
+    gaveBefore: "You gave {n} earlier",
+    quickMark: "Quick",
+    whoWon: "Who won?",
+    seeRegistered: "Registered list",
+    enterWinnersShort: "Winners",
   },
   categories: {
     kids: "Kids",
@@ -1024,6 +1056,9 @@ export const en: Dict = {
     teamsSubmitted: "{done} of {total} teams have sent theirs",
     errSave: "Could not save.",
     noTeam: "You have not been put in a judge team yet. Please ask the admin.",
+    noKolamAsk: "Record that this house put out no kolam?",
+    noKolamWhat: "No judge team will see it in their pending list again. Once another team has marked a house, only the admin can change this.",
+    noKolamDo: "Yes, no kolam here",
   },
    rangoli: {
     title: "Rangoli",
@@ -1264,6 +1299,9 @@ export const en: Dict = {
     saving: "Saving…",
     registeredBy: "Registered by",
     readOnly: "This competition is not assigned to you. You can look, but not change anything.",
+    confirmRemoveTeam: "Remove the team {name}?",
+    confirmRemoveTeamWhat: "Its {n} players go with it, and you would have to add them all again.",
+    confirmRemoveTeamDo: "Yes, remove it",
   },
   standin: {
     title: "Stand-in",
