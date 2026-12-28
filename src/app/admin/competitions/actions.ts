@@ -94,10 +94,28 @@ export async function deleteCompetition(id: string): Promise<{ ok: true } | { er
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
 
-  // A competition with results must not vanish; the foreign key refuses it
-  // and the message says so plainly.
+  // The foreign keys cascade. Every registration, every team, every team
+  // member and every result would go with the competition, and the only
+  // thing standing in the way is a trigger that refuses to delete a
+  // PUBLISHED result. A winner an organiser recorded an hour ago and sent
+  // up for approval is not published yet, so it would have gone without a
+  // word - the organiser's work, with nothing on screen to say it had
+  // happened. Asked here first. (D103)
+  const { count: withResults } = await supabase
+    .from("results")
+    .select("id", { count: "exact", head: true })
+    .eq("competition_id", id);
+
+  if (withResults) {
+    return {
+      error:
+        `There ${withResults === 1 ? "is a winner" : `are ${withResults} winners`} recorded for this ` +
+        `competition. Withdraw or send back the result first, then remove it.`,
+    };
+  }
+
   const { error } = await supabase.from("competitions").delete().eq("id", id);
-  if (error) return { error: "This competition already has results, so it cannot be removed." };
+  if (error) return { error: "This competition could not be removed. Try again." };
 
   revalidatePath("/admin/competitions");
   redirect("/admin/competitions");

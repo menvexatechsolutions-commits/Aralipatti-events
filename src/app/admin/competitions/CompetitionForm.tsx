@@ -16,10 +16,13 @@ export function CompetitionForm({
   competition,
   categories,
   organisers,
+  attached = { teams: 0, players: 0, winners: 0 },
 }: {
   competition: CompetitionRow | null;
   categories: CategoryRow[];
   organisers: PersonRow[];
+  /** What would go with this competition if it were removed. (D103) */
+  attached?: { teams: number; players: number; winners: number };
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
@@ -394,7 +397,16 @@ export function CompetitionForm({
             Asked by name first: this list is twenty-two long and the rows
             all look alike. */}
         {competition ? (
-          removing ? (
+          attached.winners > 0 ? (
+            /* Nothing to press. The winners cascade if the competition
+               goes, and only a published one is refused by the database -
+               an organiser's work waiting for approval would have gone
+               without a word. Say so instead of offering a button that
+               fails. (D103) */
+            <p className="rounded-field border border-field-line bg-[#FBF6EC] px-3 py-2.5 text-[11.5px] leading-relaxed text-muted">
+              {fill(t.admin.removeBlocked, { n: attached.winners })}
+            </p>
+          ) : removing ? (
             <Card tone="warm">
               <p className="text-[13px] font-bold text-ink">
                 {fill(t.admin.removeCompAsk, {
@@ -402,7 +414,12 @@ export function CompetitionForm({
                 })}
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-[#5C4A3E]">
-                {t.admin.removeCompWhat}
+                {attached.teams + attached.players > 0
+                  ? fill(t.admin.removeCompAlso, {
+                      teams: attached.teams,
+                      players: attached.players,
+                    })
+                  : t.admin.removeCompWhat}
               </p>
               <div className="mt-2.5 flex gap-2">
                 <button
