@@ -251,24 +251,43 @@ export function CompetitionForm({
         <Card>
           <div className="flex items-center justify-between gap-3">
             <p className="text-[12.5px] font-semibold text-[#4A3B32]">{t.admin.places}</p>
-            {/* Rangoli gives prizes to the top fifty of a hundred-odd
-                houses. Fifty taps on a plus button is not a control, so a
-                judged competition gets a box to type the number in. (D57) */}
-            {type === "judged" ? (
-              <input
-                aria-label={t.admin.places}
-                inputMode="numeric"
-                value={String(places)}
-                onChange={(e) => {
-                  const n = Number(e.target.value.replace(/\D/g, "").slice(0, 3));
-                  setPlacesSafely(Math.min(200, Math.max(1, n || 1)));
-                }}
-                className="min-h-tap w-[84px] rounded-field border border-field-line bg-field px-3 text-center text-[15px] font-bold tabular-nums text-ink focus:border-maroon focus:outline-none"
-              />
-            ) : (
-              <Stepper value={places} onChange={setPlacesSafely} min={1} max={10} />
-            )}
+            {/* A box to type in, for every kind of competition.
+                Rangoli gives prizes to the top fifty of a hundred-odd
+                houses, and the number of lucky-circle prizes is settled
+                on the morning - fifteen, seventeen, twenty. Fifty taps
+                on a plus button is not a control, and a stepper that
+                stops at ten is a wall. (D57, D95) */}
+            <input
+              aria-label={t.admin.places}
+              inputMode="numeric"
+              value={String(places)}
+              onChange={(e) => {
+                const n = Number(e.target.value.replace(/\D/g, "").slice(0, 3));
+                setPlacesSafely(Math.min(200, Math.max(1, n || 1)));
+              }}
+              className="min-h-tap w-[84px] rounded-field border border-field-line bg-field px-3 text-center text-[15px] font-bold tabular-nums text-ink focus:border-maroon focus:outline-none"
+            />
           </div>
+
+          {/* The counts actually used, one tap away. */}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[3, 5, 10, 15, 20, 50].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setPlacesSafely(n)}
+                aria-pressed={places === n}
+                className={`min-h-[36px] rounded-full border px-3 font-latin text-[13px] font-bold ${
+                  places === n
+                    ? "border-maroon bg-maroon text-[#FFF3DF]"
+                    : "border-field-line bg-field text-[#5C4A3E]"
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-[12.5px] font-semibold text-[#4A3B32]">{t.admin.bigPrizes}</p>
             {places > 10 ? (

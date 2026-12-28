@@ -18,6 +18,7 @@ import {
 import { fill } from "@/i18n/fill";
 import type { ResultRow } from "@/lib/db/results";
 import { submitWinners } from "../actions";
+import { CircleDraw, clearCircleDraft, type CirclePlace } from "./CircleDraw";
 
 type Competition = {
   id: string;
@@ -76,6 +77,8 @@ export function EnterWinners({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
+  const isCircle = competition.type === "chance";
+  const [circleRows, setCircleRows] = useState<CirclePlace[]>([]);
 
   /**
    * A half-typed list survives the phone locking, the browser being killed,
@@ -83,20 +86,30 @@ export function EnterWinners({
    * the draft is cleared only once the server has the result.
    */
   useEffect(() => {
-    if (published || pending) return;
+    if (published || pending || isCircle) return;
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved) as Row[];
-        if (Array.isArray(parsed) && parsed.length > 0) { setRows(parsed); setRestored(true); }
+        // Only a draft with a name in it is worth restoring, and worth
+        // telling them about. An empty one is what merely opening the
+        // screen leaves behind, and saying "saved on this phone" over
+        // nothing teaches them to distrust the message.
+        if (Array.isArray(parsed) && parsed.some((r) => r?.name?.trim())) {
+          setRows(parsed);
+          setRestored(true);
+        }
       }
     } catch { /* a corrupt draft is not worth an error on the field */ }
-  }, [storageKey, published, pending]);
+  }, [storageKey, published, pending, isCircle]);
 
   useEffect(() => {
-    if (published || pending) return;
-    try { localStorage.setItem(storageKey, JSON.stringify(rows)); } catch { /* full storage: carry on */ }
-  }, [rows, storageKey, published, pending]);
+    if (published || pending || isCircle) return;
+    try {
+      if (rows.some((r) => r.name.trim())) localStorage.setItem(storageKey, JSON.stringify(rows));
+      else localStorage.removeItem(storageKey);
+    } catch { /* full storage: carry on */ }
+  }, [rows, storageKey, published, pending, isCircle]);
 
   function update(index: number, patch: Partial<Row>) {
     setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -115,20 +128,32 @@ export function EnterWinners({
   }
 
   async function send() {
+    if (isCircle && !circleRows.some((r) => r.position === 1)) {
+      setError(t.circle.needWinner);
+      return;
+    }
     setBusy(true);
     setError(null);
-    const result = await submitWinners(competition.id, rows);
+    const result = await submitWinners(
+      competition.id,
+      isCircle ? circleRows.map((r) => ({ ...r, father: "" })) : rows,
+    );
     setBusy(false);
 
     if ("error" in result) { setError(result.error); return; }
 
     try { localStorage.removeItem(storageKey); } catch { /* nothing to clean */ }
+    if (isCircle) clearCircleDraft(competition.id);
     router.push("/organiser");
     router.refresh();
   }
 
-  const filled = rows.filter((r) => r.name.trim()).length;
   const locked = published || pending;
+  // Once it is sent, the draw is gone and what counts is what the server
+  // holds. Before that, the circle counts its own list.
+  const filled = isCircle && !locked
+    ? circleRows.length
+    : rows.filter((r) => r.name.trim()).length;
 
   const needsList =
     competition.type === "team" || competition.type === "registered_individual";
@@ -174,6 +199,18 @@ export function EnterWinners({
           </Card>
         ) : null}
 
+        {isCircle && !locked ? (
+          <CircleDraw
+            competitionId={competition.id}
+            places={competition.max_prize_places}
+            bigPlaces={competition.big_prize_places}
+            locked={locked}
+            onChange={setCircleRows}
+          />
+        ) : null}
+
+        {isCircle && !locked ? null : (
+        <>
         <p className="mb-2 text-[13px] font-bold text-muted">{t.work.whoWon}</p>
 
         <div className="flex flex-col gap-2.5">
@@ -253,14 +290,19 @@ export function EnterWinners({
                         aria-label={t.entry.winnerName}
                         className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15.5px] font-semibold disabled:text-muted"
                       />
-                      <input
-                        disabled={locked}
-                        value={row.father}
-                        onChange={(e) => update(index, { father: e.target.value })}
-                        placeholder={t.entry.fatherName}
-                        aria-label={t.entry.fatherName}
-                        className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
-                      />
+                      {/* A lucky circle never asks for a father's name, and a
+                          sent result that has none should not show an empty
+                          grey box where a name ought to be. */}
+                      {isCircle || (locked && !row.father.trim()) ? null : (
+                        <input
+                          disabled={locked}
+                          value={row.father}
+                          onChange={(e) => update(index, { father: e.target.value })}
+                          placeholder={t.entry.fatherName}
+                          aria-label={t.entry.fatherName}
+                          className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[14px] disabled:text-muted"
+                        />
+                      )}
                     </>
                   )}
                 </div>
@@ -280,6 +322,8 @@ export function EnterWinners({
             </DashedButton>
           </div>
         ) : null}
+        </>
+        )}
 
         {error ? (
           <p

@@ -72,6 +72,25 @@ export const ta = {
     enterWinnersShort: "வெற்றியாளர்",
   },
 
+  /* Lucky circle: a circle in four quarters, a child draws a slip,
+     that quarter goes out. The paper stays; only the writing down
+     is done here. */
+  circle: {
+    how: "சீட்டு எடுப்பது முன்பு போலவே குழந்தை சீட்டு எடுக்கட்டும். வெளியேறுபவர்களை வரிசைப்படி இங்கே எழுதுங்கள்; இடங்கள் கடைசியாக நிற்பவரிலிருந்து தானாகக் கணக்கிடப்படும்.",
+    startWhen: "சீட்டில் {n} பேர் மட்டும் இருக்கும்போது எழுதத் துவங்குங்கள்.",
+    wentOut: "இப்போது யார் வெளியேறினார்?",
+    add: "சேர்",
+    outList: "வெளியேறியவர்கள் — வரிசைப்படி",
+    noneOut: "இன்னும் யாரையும் எழுதவில்லை",
+    lastStanding: "கடைசியாக நின்றவர்",
+    lastStandingHint: "ஒருவர் மட்டும் நின்றதும் இங்கே எழுதுங்கள் — அவர் முதலிடம்.",
+    noPrize: "பரிசு இல்லை",
+    undo: "நீக்கு",
+    clearAll: "எல்லாவற்றையும் அழி",
+    countIn: "{n} பேர்",
+    needWinner: "கடைசியாக நின்றவர் பெயரை எழுதிய பிறகே அனுப்ப முடியும்.",
+  },
+
   /* Small counts worn in a screen's masthead. */
   people: {
     count: "{n} பேர்",
@@ -771,6 +790,22 @@ export const en: Dict = {
     whoWon: "Who won?",
     seeRegistered: "Registered list",
     enterWinnersShort: "Winners",
+  },
+
+  circle: {
+    how: "Keep the paper and the child drawing the slip. Write each person down as they go out, and the places are counted back from the last one standing.",
+    startWhen: "Start writing when {n} people are left in the circle.",
+    wentOut: "Who just went out?",
+    add: "Add",
+    outList: "Out, in order",
+    noneOut: "Nobody written down yet",
+    lastStanding: "The last one standing",
+    lastStandingHint: "Write this in when one person is left - they take 1st place.",
+    noPrize: "no prize",
+    undo: "Remove",
+    clearAll: "Clear the whole list",
+    countIn: "{n} people",
+    needWinner: "Write the last one standing before sending.",
   },
 
   people: {
