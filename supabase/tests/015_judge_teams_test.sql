@@ -7,6 +7,12 @@
 
 begin;
 
+-- These rows were written out of a hundred, and the scale is the
+-- admin's now (D106). Say so, inside the transaction: the clearing and
+-- the setting both go when this rolls back.
+delete from rangoli_scores;
+update competitions set mark_out_of = 100 where type = 'judged';
+
 alter table profiles drop constraint profiles_id_fkey;
 
 create function pg_temp.check(label text, got text, want text) returns text language sql as $$

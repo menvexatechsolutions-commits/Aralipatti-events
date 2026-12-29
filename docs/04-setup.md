@@ -54,6 +54,8 @@ from the terminal**, not just written:
 | `20261228001000_anyone_can_judge.sql` | applied - D102: a judge team follows who is on it, not what their role says |
 | `20261228001100_publish_upto.sql` | applied - D105: publishing stops at the place the admin chooses, or runs the whole list |
 | `20261228001200_mark_scale.sql` | applied - D106: marks out of 10, 50 or 100, settled once marking starts |
+| `20261229000100_mark_is_final.sql` | applied - D108: a judge cannot change a mark they gave; the admin can, with a reason, and it is written down |
+| `20261229000200_owner_name_ta.sql` | applied - D109: a house name in both scripts, and one search that looks at both |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |

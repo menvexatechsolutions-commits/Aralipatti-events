@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
-import { Card, DashedButton, Field, GhostButton, PrimaryButton } from "@/components/ui";
+import { Card, DashedButton, Field, GhostButton, PrimaryButton, TamilName } from "@/components/ui";
 import { fill } from "@/i18n/fill";
+import { pickName } from "@/lib/tamil";
 import { addHouse, removeHouse, updateHouse } from "./actions";
 
-type House = { id: string; house_no: string | null; owner_name: string; street: string | null; owner_phone: string | null; status: string };
+type House = { id: string; house_no: string | null; owner_name: string; owner_name_ta: string | null; street: string | null; owner_phone: string | null; status: string };
 
 export function HousesScreen({ houses }: { houses: House[] }) {
   const { t, lang } = useLang();
@@ -17,7 +18,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [form, setForm] = useState({ house_no: "", owner_name: "", street: "", owner_phone: "" });
+  const [form, setForm] = useState({ house_no: "", owner_name: "", owner_name_ta: "", street: "", owner_phone: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -27,20 +28,21 @@ export function HousesScreen({ houses }: { houses: House[] }) {
         (h) =>
           (h.house_no ?? "").toLowerCase().includes(needle) ||
           h.owner_name.toLowerCase().includes(needle) ||
+          (h.owner_name_ta ?? "").toLowerCase().includes(needle) ||
           (h.street ?? "").toLowerCase().includes(needle) ||
           (h.owner_phone ?? "").includes(needle),
       )
     : houses;
 
   function startAdd() {
-    setForm({ house_no: "", owner_name: "", street: houses.at(-1)?.street ?? "", owner_phone: "" });
+    setForm({ house_no: "", owner_name: "", owner_name_ta: "", street: houses.at(-1)?.street ?? "", owner_phone: "" });
     setEditing(null);
     setAdding(true);
     setError(null);
   }
 
   function startEdit(house: House) {
-    setForm({ house_no: house.house_no ?? "", owner_name: house.owner_name, street: house.street ?? "", owner_phone: house.owner_phone ?? "" });
+    setForm({ house_no: house.house_no ?? "", owner_name: house.owner_name, owner_name_ta: house.owner_name_ta ?? "", street: house.street ?? "", owner_phone: house.owner_phone ?? "" });
     setAdding(false);
     setEditing(house.id);
     setError(null);
@@ -60,7 +62,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
     // sitting, street by street, and reopening the form each time is the
     // difference between an hour and an afternoon.
     if (editing) { setEditing(null); }
-    else { setForm({ house_no: "", owner_name: "", street: form.street, owner_phone: "" }); }
+    else { setForm({ house_no: "", owner_name: "", owner_name_ta: "", street: form.street, owner_phone: "" }); }
     router.refresh();
   }
 
@@ -100,7 +102,14 @@ export function HousesScreen({ houses }: { houses: House[] }) {
               id="hown"
               label={lang === "ta" ? "வீட்டு உரிமையாளர்" : "Owner's name"}
               value={form.owner_name}
-              onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
+              onChange={(e) => setForm({ ...form, owner_name: e.target.value, owner_name_ta: "" })}
+            />
+            {/* Typed in English? Here is the Tamil spelling, to keep or
+                to correct. Nothing is written until it is tapped. (D109) */}
+            <TamilName
+              from={form.owner_name}
+              value={form.owner_name_ta}
+              onChange={(v) => setForm({ ...form, owner_name_ta: v })}
             />
           </div>
           {/* The mobile number field is hidden for now (D60). The column
@@ -155,7 +164,7 @@ export function HousesScreen({ houses }: { houses: House[] }) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[14px] font-bold">
-                  {house.house_no ? `${house.house_no} · ` : ""}{house.owner_name}
+                  {house.house_no ? `${house.house_no} · ` : ""}{pickName(lang, house.owner_name, house.owner_name_ta)}
                 </p>
                 {house.street ? <p className="mt-0.5 text-[11.5px] text-muted">{house.street}</p> : null}
               </div>

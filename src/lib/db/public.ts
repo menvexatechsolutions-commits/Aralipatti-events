@@ -128,7 +128,8 @@ export async function getPublicResults(): Promise<PublicResult[]> {
 export async function getPublicNames(): Promise<{
   participants: Map<string, { name: string; father: string | null }>;
   teams: Map<string, string>;
-  houses: Map<string, string>;
+  /** Both spellings; which one a page shows is decided in the browser. (D109) */
+  houses: Map<string, { en: string; ta: string | null }>;
 }> {
   const supabase = supabaseAnon();
   const empty = { participants: new Map(), teams: new Map(), houses: new Map() };
@@ -137,7 +138,7 @@ export async function getPublicNames(): Promise<{
   const [{ data: people }, { data: teams }, { data: houses }] = await Promise.all([
     supabase.from("participants").select("id, name, father_name"),
     supabase.from("teams").select("id, name"),
-    supabase.from("houses").select("id, owner_name"),  // owner name only (D13, D32)
+    supabase.from("houses").select("id, owner_name, owner_name_ta"),  // owner name only (D13, D32, D109)
   ]);
 
   return {
@@ -145,7 +146,14 @@ export async function getPublicNames(): Promise<{
       (people ?? []).map((p) => [p.id as string, { name: p.name as string, father: p.father_name as string | null }]),
     ),
     teams: new Map((teams ?? []).map((t) => [t.id as string, t.name as string])),
-    houses: new Map((houses ?? []).map((h) => [h.id as string, h.owner_name as string])),
+    // Both spellings: which one the page shows depends on which
+    // language the reader is in, and that is decided in the browser.
+    houses: new Map(
+      (houses ?? []).map((h) => [
+        h.id as string,
+        { en: h.owner_name as string, ta: (h.owner_name_ta as string | null) ?? null },
+      ]),
+    ),
   };
 }
 

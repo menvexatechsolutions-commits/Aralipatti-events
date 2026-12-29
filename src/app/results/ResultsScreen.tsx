@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AppShell, Card, PublicBar, PublicNav } from "@/components/ui";
 import { useLang } from "@/i18n/LanguageProvider";
 
-export type Winner = { position: number; name: string; father: string | null };
+export type Winner = { position: number; name: string; nameTa?: string | null; father: string | null };
 
 export type CompetitionBlock = {
   id: string;
@@ -22,6 +22,7 @@ export type CompetitionBlock = {
 };
 
 import { fill } from "@/i18n/fill";
+import { pickName } from "@/lib/tamil";
 
 export default function ResultsScreen({
   blocks,
@@ -53,6 +54,7 @@ export default function ResultsScreen({
               winners: b.winners.filter(
                 (w) =>
                   w.name.toLowerCase().includes(q) ||
+                  (w.nameTa ?? "").toLowerCase().includes(q) ||
                   (w.father ?? "").toLowerCase().includes(q),
               ),
             }
@@ -175,7 +177,7 @@ export default function ResultsScreen({
                             <div className="flex items-center gap-3 border-b border-line-soft py-[11px] last:border-b-0">
                               <Place place={w.position} quiet={w.position > b.bigPlaces} />
                               <div className="min-w-0 flex-1">
-                                <p className="text-[14.5px] font-bold leading-snug">{w.name}</p>
+                                <p className="text-[14.5px] font-bold leading-snug">{pickName(lang, w.name, w.nameTa)}</p>
                                 {w.father ? (
                                   <p className="mt-[1px] truncate text-[11.5px] text-muted">{w.father}</p>
                                 ) : null}

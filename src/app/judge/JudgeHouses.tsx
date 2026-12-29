@@ -11,19 +11,19 @@ import {
   GhostButton,
   HomeHeader,
   HomeNav,
-  HomeTodo,
   PrimaryButton,
   StatusChip,
+  TamilName,
 } from "@/components/ui";
 import {
   IconHome,
   IconList,
-  IconMarks,
   IconPerson,
 } from "@/components/ui/icons";
 import { addHouse, findHouse, type Match } from "./actions";
+import { pickName } from "@/lib/tamil";
 
-type House = { id: string; house_no: string | null; owner_name: string; street: string | null; status: string };
+type House = { id: string; house_no: string | null; owner_name: string; owner_name_ta: string | null; street: string | null; status: string };
 
 export function JudgeHouses({
   name,
@@ -47,7 +47,7 @@ export function JudgeHouses({
   /** Ten, fifty or a hundred, as the admin set it. (D106) */
   outOf: number;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -56,7 +56,7 @@ export function JudgeHouses({
   const [adding, setAdding] = useState(false);
   // `phone` stays in the shape and is simply never filled while the
   // field is hidden, so nothing downstream had to change. (D60)
-  const [form, setForm] = useState({ phone: "", name: "", houseNo: "", street: "" });
+  const [form, setForm] = useState({ phone: "", name: "", nameTa: "", houseNo: "", street: "" });
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,6 +80,7 @@ export function JudgeHouses({
   const matchesQuery = (h: House) =>
     !needle ||
     h.owner_name.toLowerCase().includes(needle) ||
+    (h.owner_name_ta ?? "").toLowerCase().includes(needle) ||
     (h.house_no ?? "").toLowerCase().includes(needle) ||
     (h.street ?? "").toLowerCase().includes(needle);
 
@@ -132,7 +133,7 @@ export function JudgeHouses({
     if ("error" in result) { setError(result.error); return; }
     setAdding(false);
     setMatches(null);
-    setForm({ phone: "", name: "", houseNo: "", street: form.street });
+    setForm({ phone: "", name: "", nameTa: "", houseNo: "", street: form.street });
     router.push(`/judge/${result.id}`);
   }
 
@@ -144,7 +145,7 @@ export function JudgeHouses({
   const locked = Boolean(submittedAt);
   // Where "the next house" goes. The judge should never have to pick one
   // out of a list of forty to get started.
-  const nextHouse = pendingHouses[0];
+
 
   return (
     <AppShell>
@@ -196,17 +197,7 @@ export function JudgeHouses({
                 person, and this line says who. */}
             <p className="mt-1.5 text-[13px] leading-relaxed text-[#5C4A3E]">{t.judge.lockedAdd}</p>
           </Card>
-        ) : nextHouse ? (
-          <div className="mt-3">
-            <HomeTodo
-              icon={<IconMarks size={19} />}
-              title={fill(t.hub.judgeNextTitle, { n: pendingHouses.length })}
-              body={fill(t.hub.judgeNextBody, { n: outOf })}
-              action={t.hub.nextHouse}
-              href={`/judge/${nextHouse.id}`}
-            />
-          </div>
-        ) : houses.length > 0 ? (
+        ) : pendingHouses.length === 0 && houses.length > 0 ? (
           <Card tone="good" className="mt-3">
             <h2 className="text-[15px] font-extrabold">{t.hub.judgeAllDone}</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-[#3D5744]">{t.hub.judgeAllDoneBody}</p>
@@ -284,7 +275,7 @@ export function JudgeHouses({
 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-bold leading-[1.25]">
-                    {house.owner_name}
+                    {pickName(lang, house.owner_name, house.owner_name_ta)}
                   </span>
                   {house.street ? (
                     <span className="mt-0.5 block truncate text-[12.5px] text-muted">{house.street}</span>
@@ -360,10 +351,20 @@ export function JudgeHouses({
                 the near-match warning below still does its job. */}
             <input
               value={form.name}
-              onChange={(e) => { setForm({ ...form, name: e.target.value }); setMatches(null); }}
+              onChange={(e) => { setForm({ ...form, name: e.target.value, nameTa: "" }); setMatches(null); }}
               placeholder={t.judge.ownerName}
+              aria-label={t.judge.ownerName}
               className="min-h-tap w-full rounded-field border border-field-line bg-field px-3 py-2.5 text-[15px]"
             />
+
+            {/* Typed in English? Here is how it would be spelt in Tamil.
+                Tap to keep it, edit it first, or leave it. (D109) */}
+            <TamilName
+              from={form.name}
+              value={form.nameTa}
+              onChange={(v) => setForm({ ...form, nameTa: v })}
+            />
+
             <div className="mt-2 flex gap-2">
               <input
                 value={form.houseNo}
@@ -430,7 +431,7 @@ export function JudgeHouses({
           </Card>
         ) : null}
 
-        {!locked && !adding ? (
+        {!locked && !adding && tab === "pending" ? (
           <button
             type="button"
             onClick={() => { setAdding(true); setMatches(null); }}
@@ -439,7 +440,7 @@ export function JudgeHouses({
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            {t.hub.notOnList}
+            {t.judge.addHouse}
           </button>
         ) : null}
 

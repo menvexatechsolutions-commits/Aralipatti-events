@@ -60,9 +60,13 @@ export default async function ResultsPage() {
           name:
             (r.participant_id ? names.participants.get(r.participant_id)?.name : null) ??
             (r.team_id ? names.teams.get(r.team_id) : null) ??
-            (r.house_id ? names.houses.get(r.house_id) : null) ??
+            (r.house_id ? names.houses.get(r.house_id)?.en : null) ??
             r.free_text_name ??
             "",
+          // The same name spelt in Tamil, where somebody confirmed one.
+          // The screen picks between them, because the language is a
+          // thing the browser knows and the server does not. (D109)
+          nameTa: (r.house_id ? names.houses.get(r.house_id)?.ta : null) ?? null,
           father:
             (r.participant_id ? names.participants.get(r.participant_id)?.father ?? null : null) ??
             r.free_text_father_name,

@@ -223,3 +223,69 @@ export async function setTieNumbering(
   revalidatePath("/admin/rangoli");
   return { ok: true };
 }
+
+
+/**
+ * Putting one mark right.
+ *
+ * A judge team cannot change a mark it has given (D108), so a mis-tap
+ * at a gate comes to the admin as a phone call. This is that call:
+ * which team, which house, what it should be, and why.
+ *
+ * It goes through a function rather than the table on purpose. The
+ * admin is told what the old mark was, and nothing about any other
+ * team's marks on that house - correcting one figure is not a reason
+ * to open the whole sheet before the teams have finished.
+ */
+export async function fixMark(
+  houseId: string,
+  teamId: string,
+  mark: number,
+  reason: string,
+): Promise<{ ok: true; was: number; now: number; house: string; team: string } | Fail> {
+  await requireRoleOrThrow("admin");
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  if (!houseId || !teamId) return { error: "Pick a team and a house." };
+  if (!Number.isInteger(mark) || mark < 0) return { error: "A mark is a whole number." };
+  if (!reason.trim()) return { error: "Say why it is being changed. It goes in the record." };
+
+  const { data, error } = await supabase.rpc("rangoli_fix_mark", {
+    p_house: houseId,
+    p_team: teamId,
+    p_mark: mark,
+    p_reason: reason.trim(),
+  });
+
+  if (error) return { error: error.message };
+
+  const row = Array.isArray(data) ? data[0] : data;
+
+  revalidatePath("/admin/rangoli");
+
+  return {
+    ok: true,
+    was: Number(row?.old_mark ?? 0),
+    now: Number(row?.new_mark ?? mark),
+    house: String(row?.house ?? ""),
+    team: String(row?.team ?? ""),
+  };
+}
+
+
+/** The houses one team has marked, so the admin picks instead of typing. */
+export async function housesMarkedBy(
+  teamId: string,
+): Promise<{ ok: true; houses: { house_id: string; house_no: string | null; owner_name: string; street: string | null }[] } | Fail> {
+  await requireRoleOrThrow("admin");
+
+  const supabase = await supabaseSSR();
+  if (!supabase) return { error: "unconfigured" };
+
+  const { data, error } = await supabase.rpc("rangoli_team_houses", { p_team: teamId });
+  if (error) return { error: error.message };
+
+  return { ok: true, houses: (data ?? []) as { house_id: string; house_no: string | null; owner_name: string; street: string | null }[] };
+}

@@ -9,15 +9,15 @@ import {
   GhostButton,
   HeaderChip,
   PrimaryButton,
-  Stepper,
   WorkAction,
   WorkBody,
   WorkHeader,
 } from "@/components/ui";
 import { fill } from "@/i18n/fill";
 import { fixHouse, saveMark } from "../actions";
+import { pickName } from "@/lib/tamil";
 
-type House = { id: string; house_no: string | null; owner_name: string; street: string | null; status: string };
+type House = { id: string; house_no: string | null; owner_name: string; owner_name_ta: string | null; street: string | null; status: string };
 
 export function ScoreHouse({
   house,
@@ -33,18 +33,35 @@ export function ScoreHouse({
       After that it is the admin's to correct (D81). */
   fixable: boolean;
   /** Ten, fifty or a hundred, as the admin set it on the competition.
-      The stepper, the quick buttons and the words all follow it. (D106) */
+      The box and the words beside it follow it. (D106) */
   outOf: number;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const router = useRouter();
 
   /**
-   * Null until this team chooses a number, and the stepper shows a dash,
-   * not a figure. A pre-filled 80 is a mark nobody gave: tap save without
-   * noticing and the house has been judged by accident.
+   * The mark, typed.
+   *
+   * It was a stepper and six shortcut buttons, then a grid of tiles,
+   * and both were more apparatus than the job needs: a judge standing
+   * at a gate knows the number before the phone is out of their
+   * pocket. One box to put it in, and nothing else on the card. (D107)
+   *
+   * Empty until this team types something. A pre-filled 80 is a mark
+   * nobody gave: tap save without noticing and the house has been
+   * judged by accident.
    */
-  const [mark, setMark] = useState<number | null>(existing);
+  const [text, setText] = useState(existing === null ? "" : String(existing));
+
+  /**
+   * Given is given. A team could change its own mark until it pressed
+   * Finish, which made the mark a working figure rather than a record
+   * of what was seen at the gate. It is written once now; putting one
+   * right is the admin's, with a reason, and it is written down. (D108)
+   */
+  const given = existing !== null;
+  const readOnly = locked || given;
+  const mark = text === "" ? null : Number(text);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -92,13 +109,12 @@ export function ScoreHouse({
     router.refresh();
   }
 
-  // Judges mark in round numbers and then nudge. Half the scale up to
-  // all of it, in six rungs, whatever the scale is.
-  const quick = [5, 6, 7, 8, 9, 10].map((n) => Math.round((outOf * n) / 10));
+  // Out of ten or less, every number is a button and there is nothing
+  // to nudge. Above that, the stepper and six rungs: half the scale up
+  // to all of it. (D107)
 
-  const houseLine = house.house_no
-    ? `${house.house_no} \u00b7 ${house.owner_name}`
-    : house.owner_name;
+  const shown = pickName(lang, house.owner_name, house.owner_name_ta);
+  const houseLine = house.house_no ? `${house.house_no} \u00b7 ${shown}` : shown;
 
   return (
     <AppShell fixed>
@@ -116,8 +132,6 @@ export function ScoreHouse({
               </svg>
               {t.judge.submitted}
             </HeaderChip>
-          ) : existing !== null ? (
-            <HeaderChip tone="quiet">{fill(t.work.gaveBefore, { n: existing })}</HeaderChip>
           ) : null
         }
         extra={
@@ -199,48 +213,42 @@ export function ScoreHouse({
           <Card tone="warm" className="mb-3">
             <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">{t.judge.waitingOthers}</p>
           </Card>
+        ) : given ? (
+          <Card tone="warm" className="mb-3">
+            <p className="text-[12.5px] leading-relaxed text-[#5C4A3E]">{t.judge.markFinal}</p>
+          </Card>
         ) : null}
 
         {/* The mark is the whole screen. Nothing competes with it. */}
-        <Card className="pb-5 pt-4">
+        <Card className="pb-6 pt-5">
           <p className="text-center text-[12px] font-bold text-muted">
-            {t.work.yourMark} · {fill(t.judge.outOf100, { n: outOf })}
+            {t.work.yourMark}
           </p>
 
-          <div className="mt-3">
-            {locked ? (
-              <p className="text-center font-latin text-[56px] font-extrabold leading-none text-maroon">
-                {mark ?? "—"}
-              </p>
-            ) : (
-              <Stepper value={mark} onChange={setMark} min={0} max={outOf} size="lg" fallback={Math.round(outOf * 0.8)} />
-            )}
-          </div>
-
-          {!locked ? (
-            <>
-              <p className="mt-5 text-center text-[11px] font-semibold text-muted">
-                {t.work.quickMark}
-              </p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {quick.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setMark(n)}
-                    aria-pressed={mark === n}
-                    className={`min-h-tap rounded-btn border font-latin text-[17px] font-extrabold ${
-                      mark === n
-                        ? "border-maroon bg-maroon text-[#FFF3DF]"
-                        : "border-field-line bg-field text-[#5C4A3E]"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
+          {readOnly ? (
+            <p className="mt-2 text-center font-latin text-[60px] font-extrabold leading-none text-maroon">
+              {mark ?? "\u2013"}
+            </p>
+          ) : (
+            <div className="mt-3 flex items-baseline justify-center gap-2">
+              <input
+                value={text}
+                onChange={(e) => {
+                  // Digits only, and never above the scale: typing a 9
+                  // after an 8 on a ten-point scale simply does not
+                  // land, rather than silently becoming 10.
+                  const next = e.target.value.replace(/\D/g, "").slice(0, 3);
+                  if (next === "" || Number(next) <= outOf) setText(next);
+                }}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="–"
+                aria-label={t.work.yourMark}
+                className="w-[140px] rounded-field border-[1.6px] border-field-line bg-field py-2 text-center font-latin text-[52px] font-extrabold leading-none text-maroon placeholder:text-[#E6D8C6] focus:border-maroon focus:outline-none"
+              />
+              <span className="font-latin text-[19px] font-bold text-muted">/ {outOf}</span>
+            </div>
+          )}
         </Card>
 
         {error ? (
@@ -254,7 +262,7 @@ export function ScoreHouse({
       </WorkBody>
 
       <WorkAction>
-        {locked ? (
+        {readOnly ? (
           <GhostButton onClick={() => router.push("/judge")} className="w-full">
             {t.judge.houses}
           </GhostButton>

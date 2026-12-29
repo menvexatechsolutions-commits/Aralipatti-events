@@ -45,6 +45,8 @@ export async function findHouse(phone: string, name: string, houseNo: string): P
 export async function addHouse(input: {
   phone: string;
   name: string;
+  /** The Tamil spelling, if the judge confirmed one. (D109) */
+  nameTa?: string;
   houseNo: string;
   street: string;
 }): Promise<{ id: string } | { error: string }> {
@@ -67,6 +69,7 @@ export async function addHouse(input: {
     .insert({
       event_id: eventId,
       owner_name: name,
+      owner_name_ta: input.nameTa?.trim() || null,
       house_no: input.houseNo.trim() || null,
       street: input.street.trim() || null,
       owner_phone: phone,

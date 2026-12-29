@@ -45,7 +45,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const rows: MarkRow[] = published.map((r) => ({
     position: r.position,
-    name: (r.house_id ? names.houses.get(r.house_id) : null) ?? r.free_text_name ?? "",
+    name: (r.house_id ? names.houses.get(r.house_id)?.en : null) ?? r.free_text_name ?? "",
+    nameTa: (r.house_id ? names.houses.get(r.house_id)?.ta : null) ?? null,
     // The average travels on the result row, so it is the number the
     // village was shown, not one recomputed later from marks that may
     // since have been corrected. (D77)

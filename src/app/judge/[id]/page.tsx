@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const { data: house } = (await supabase
     ?.from("houses")
-    .select("id, event_id, house_no, owner_name, street, status")
+    .select("id, event_id, house_no, owner_name, owner_name_ta, street, status")
     .eq("id", id)
     .maybeSingle()) ?? { data: null };
 

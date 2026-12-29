@@ -6,11 +6,13 @@ import { useLang } from "@/i18n/LanguageProvider";
 export type MarkRow = {
   position: number;
   name: string;
+  nameTa?: string | null;
   /** The average this place was published with. */
   average: number | null;
 };
 
 import { fill } from "@/i18n/fill";
+import { pickName } from "@/lib/tamil";
 
 export default function MarksScreen({
   nameTa,
@@ -63,7 +65,7 @@ export default function MarksScreen({
 
                 <div className="flex items-center gap-3 border-b border-line-soft px-3.5 py-[11px] last:border-b-0">
                   <MarkPlace place={r.position} quiet={r.position > bigPlaces} />
-                  <p className="min-w-0 flex-1 text-[14px] font-bold leading-snug">{r.name}</p>
+                  <p className="min-w-0 flex-1 text-[14px] font-bold leading-snug">{pickName(lang, r.name, r.nameTa)}</p>
                   {r.average !== null ? (
                     <span className="shrink-0 font-latin text-[15px] font-extrabold tabular-nums text-maroon">
                       {r.average}

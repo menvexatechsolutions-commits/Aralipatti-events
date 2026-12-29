@@ -5,7 +5,7 @@ import { requireRoleOrThrow } from "@/lib/auth/guard";
 import { supabaseSSR } from "@/lib/supabase/server";
 import { getActiveEventId } from "@/lib/db/competitions";
 
-export async function addHouse(input: { house_no: string; owner_name: string; street: string; owner_phone: string }) {
+export async function addHouse(input: { house_no: string; owner_name: string; owner_name_ta?: string; street: string; owner_phone: string }) {
   await requireRoleOrThrow("admin");
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
@@ -28,6 +28,7 @@ export async function addHouse(input: { house_no: string; owner_name: string; st
     event_id: eventId,
     house_no,
     owner_name,
+    owner_name_ta: input.owner_name_ta?.trim() || null,
     street: input.street.trim() || null,
     owner_phone: phone,
   });
@@ -56,7 +57,7 @@ export async function addHouse(input: { house_no: string; owner_name: string; st
   return { ok: true as const };
 }
 
-export async function updateHouse(input: { id: string; house_no: string; owner_name: string; street: string; owner_phone: string }) {
+export async function updateHouse(input: { id: string; house_no: string; owner_name: string; owner_name_ta?: string; street: string; owner_phone: string }) {
   await requireRoleOrThrow("admin");
   const supabase = await supabaseSSR();
   if (!supabase) return { error: "unconfigured" };
@@ -66,6 +67,7 @@ export async function updateHouse(input: { id: string; house_no: string; owner_n
     .update({
       house_no: input.house_no.trim() || null,
       owner_name: input.owner_name.trim(),
+      owner_name_ta: input.owner_name_ta?.trim() || null,
       street: input.street.trim() || null,
       owner_phone: input.owner_phone.replace(/\D/g, "") || null,
     })

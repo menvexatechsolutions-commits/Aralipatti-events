@@ -72,7 +72,7 @@ export default async function RangoliPage() {
 
   const supabase = await supabaseSSR();
   const eventId = await getActiveEventId();
-  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} tied={[]} judges={[]} numbering="skip" />;
+  if (!supabase || !eventId) return <RangoliScreen progress={[]} standings={[]} ties={[]} houses={0} places={3} queued={0} usage={[]} breakdown={[]} tied={[]} judges={[]} numbering="skip" outOf={100} />;
 
   const [{ data: progress }, { data: standings }, { count }] = await Promise.all([
     supabase.rpc("rangoli_progress", { p_event_id: eventId }),
@@ -85,12 +85,13 @@ export default async function RangoliPage() {
   // The flag itself only appears once the standings do (D26).
   const { data: comp } = await supabase
     .from("competitions")
-    .select("id, max_prize_places")
+    .select("id, max_prize_places, mark_out_of")
     .eq("event_id", eventId)
     .eq("type", "judged")
     .limit(1)
     .maybeSingle();
   const places = comp?.max_prize_places ?? 3;
+  const outOf = Number(comp?.mark_out_of ?? 100);
 
   // How many are already public. Shown so the button says what pressing
   // it will do, rather than leaving the admin guessing whether they
@@ -139,6 +140,7 @@ export default async function RangoliPage() {
       tied={(tied ?? []) as TiedHouse[]}
       judges={(judges ?? []) as JudgeRow[]}
       numbering={numbering?.value === "dense" ? "dense" : "skip"}
+      outOf={outOf}
     />
   );
 }

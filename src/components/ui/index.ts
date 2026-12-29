@@ -14,4 +14,5 @@ export * from "./Home";
 export * from "./Kolam";
 export * from "./Public";
 export * from "./Work";
+export * from "./TamilName";
 export * from "./icons";

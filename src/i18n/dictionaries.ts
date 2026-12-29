@@ -66,6 +66,10 @@ export const ta = {
 
   /* The crumb worn at the top of a working screen, so the person always
      knows which job they are inside. */
+  tamilName: {
+    label: "தமிழில்",
+    use: "இதைப் பயன்படுத்து",
+  },
   work: {
     judging: "கோல மதிப்பீடு",
     winners: "வெற்றியாளர்கள்",
@@ -434,6 +438,7 @@ export const ta = {
     submitted: "அனுப்பப்பட்டது",
     lockedAdd: "இன்னொரு வீடு கண்டால் நிர்வாகியை அழைக்கவும் — அவர் உங்கள் குழுவைத் திறந்து தருவார்.",
     submittedAt: "அனுப்பிய நேரம்",
+    markFinal: "இந்த வீட்டிற்கு நீங்கள் கொடுத்த மதிப்பெண் பதிவாகிவிட்டது. மாற்ற வேண்டுமென்றால் நிர்வாகியிடம் சொல்லுங்கள்.",
     waitingOthers: "மற்ற குழுக்கள் அனுப்பும் வரை காத்திருக்கிறது",
     teamsSubmitted: "{done} / {total} குழுக்கள் அனுப்பிவிட்டன",
     errSave: "சேமிக்க முடியவில்லை.",
@@ -462,6 +467,15 @@ export const ta = {
     wholeList: "முழுப் பட்டியல் · {n} வீடு",
     uptoHere: "எண்ணிக்கை நானே சொல்கிறேன்",
     uptoWhat: "{n} இடம் வரை மட்டும் பொதுவில் தெரியும். மீதமுள்ள {rest} வீடு தெரியாது; பிறகு வேண்டும் என்றால் மீண்டும் வெளியிடலாம்.",
+    fixMark: "ஒரு மதிப்பெண்ணை திருத்து",
+    fixMarkSub: "நடுவர் கொடுத்த மதிப்பெண்ணை அவர்களால் மாற்ற முடியாது. தவறாக பதிவாகிருந்தால் இங்கே மாற்றலாம். காரணம் பதிவாகும்.",
+    fixTeam: "எந்த குழு?",
+    fixHouse: "எந்த வீடு?",
+    fixNoHouses: "இந்தக் குழு இன்னும் எந்த வீட்டிற்கும் மதிப்பெண் இடவில்லை.",
+    fixNewMark: "புதிய மதிப்பெண்",
+    fixWhy: "ஏன் மாற்றுகிறீர்கள்?",
+    fixDo: "மாற்று",
+    fixDone: "{house} — {team} கொடுத்தது {was}, இப்பொழுது {now}. பதிவாகிவிட்டது.",
     shortHouses: "{n} வீடு மொத்தம் {teams} குழுவிலும் குறைவான குழுக்களால் மட்டுமே மதிப்பிடப்பட்டுள்ளது (அதில் {prize} வீடு பரிசு வரிசையில்). பொதுவாக ஒரு குழு முடித்த பிறகு இன்னொரு குழு அந்த வீட்டைச் சேர்த்திருப்பார்கள். நேரம் இருந்தால் அந்தக் குழுவைத் திறந்து மதிப்பெண் வாங்கலாம்.",
     publishWarnTie: "சமநிலை இருக்கிறது — மேலே உள்ள குறிப்பைப் பாருங்கள். இப்போது வெளியிட்டால் அப்படியே பொதுவில் தெரியும். உறுதியா?",
     published: "{n} வீடு வெளியிடப்பட்டது (முதல் {places} இடங்கள்)",
@@ -830,6 +844,10 @@ export const en: Dict = {
     topThree: "First three",
   },
 
+  tamilName: {
+    label: "In Tamil",
+    use: "Use this",
+  },
   work: {
     judging: "Judging the kolam",
     winners: "Winners",
@@ -1190,6 +1208,7 @@ export const en: Dict = {
     submitted: "Sent",
     lockedAdd: "If you find another house, ring the admin — they can reopen your team.",
     submittedAt: "Sent at",
+    markFinal: "Your mark for this house is recorded. If it needs changing, tell the admin.",
     waitingOthers: "Waiting for the other teams to send theirs",
     teamsSubmitted: "{done} of {total} teams have sent theirs",
     errSave: "Could not save.",
@@ -1218,6 +1237,15 @@ export const en: Dict = {
     wholeList: "The whole list\n{n} houses",
     uptoHere: "Only down to a place",
     uptoWhat: "Places 1 to {n} go public. The other {rest} stay off the page; they can be published later if you want them.",
+    fixMark: "Put a mark right",
+    fixMarkSub: "A judge team cannot change a mark it has given. If one was mis-tapped, change it here. The reason goes in the record.",
+    fixTeam: "Which team?",
+    fixHouse: "Which house?",
+    fixNoHouses: "This team has not marked any house yet.",
+    fixNewMark: "New mark",
+    fixWhy: "Why is it being changed?",
+    fixDo: "Change it",
+    fixDone: "{house} — {team} gave {was}, now {now}. Written down.",
     shortHouses: "{n} house(s) were judged by fewer than all {teams} teams, {prize} of them inside the prize places. Usually this means one team added the house after another had already finished. If there is time, reopen that team and get the mark.",
     publishWarnTie: "There is a tie — see the note above. Publishing now puts it on the public page as it stands. Sure?",
     published: "{n} house(s) published (top {places})",

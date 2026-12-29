@@ -7,7 +7,7 @@ import { useLang } from "@/i18n/LanguageProvider";
 import { AdminShell } from "@/components/AdminShell";
 import { Card, StatusChip, PlaceBadge, ProgressBar, PrimaryButton, Stepper } from "@/components/ui";
 import type { BreakdownRow, JudgeRow, Standing, TeamProgress, TeamUsage, TiedHouse } from "./page";
-import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam, setTiebreak, clearTiebreak, setTieNumbering } from "./actions";
+import { publishRangoli, addJudgeTeam, renameJudgeTeam, removeJudgeTeam, reopenTeam, setTiebreak, clearTiebreak, setTieNumbering, fixMark, housesMarkedBy } from "./actions";
 import { Card as UiCard, DashedButton, GhostButton } from "@/components/ui";
 
 function fill(s: string, vars: Record<string, string | number>) {
@@ -26,6 +26,7 @@ export default function RangoliScreen({
   tied,
   judges,
   numbering,
+  outOf,
 }: {
   judges: JudgeRow[];
   progress: TeamProgress[];
@@ -38,6 +39,8 @@ export default function RangoliScreen({
   breakdown: BreakdownRow[];
   tied: TiedHouse[];
   numbering: "skip" | "dense";
+  /** What the judges marked out of. (D106) */
+  outOf: number;
 }) {
   const { t } = useLang();
   const [sent, setSent] = useState<string | null>(null);
@@ -100,6 +103,8 @@ export default function RangoliScreen({
       sub={fill(t.rangoli.houses, { n: houses })}
     >
       <JudgeTeams usage={usage} judges={judges} />
+
+      <FixMark teams={progress} outOf={outOf} />
 
       {/* Where each team is. Counts only — never a mark. */}
       <section className="mt-4">
@@ -964,5 +969,171 @@ function Ties({
 
       {error ? <p className="mt-2 text-[12px] font-semibold text-maroon">{error}</p> : null}
     </Card>
+  );
+}
+
+
+/**
+ * Putting one mark right.
+ *
+ * A judge team cannot change a mark it has given, so this is where a
+ * mis-tap at a gate ends up: the team rings, and the admin corrects
+ * it here. Shut by default, because it should be rare.
+ *
+ * Pick the team, pick one of the houses that team has marked, type the
+ * new mark and the reason. The old mark is not shown until the change
+ * goes through, and then only for the one house - correcting a figure
+ * is not a reason to open the whole sheet before the teams have
+ * finished. Every change is written to the audit trail with the
+ * admin's name. (D108)
+ */
+function FixMark({
+  teams,
+  outOf,
+}: {
+  teams: TeamProgress[];
+  outOf: number;
+}) {
+  const { t } = useLang();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [teamId, setTeamId] = useState("");
+  const [houses, setHouses] = useState<{ house_id: string; house_no: string | null; owner_name: string; street: string | null }[]>([]);
+  const [houseId, setHouseId] = useState("");
+  const [mark, setMark] = useState("");
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  async function pickTeam(id: string) {
+    setTeamId(id);
+    setHouseId("");
+    setHouses([]);
+    setError(null);
+    setDone(null);
+    if (!id) return;
+    const r = await housesMarkedBy(id);
+    if ("error" in r) { setError(r.error); return; }
+    setHouses(r.houses);
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-3 w-full rounded-card border border-line bg-card px-4 py-3 text-left"
+      >
+        <p className="text-[13px] font-bold text-ink">{t.rangoli.fixMark}</p>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t.rangoli.fixMarkSub}</p>
+      </button>
+    );
+  }
+
+  return (
+    <UiCard className="mt-3">
+      <p className="text-[13px] font-bold text-ink">{t.rangoli.fixMark}</p>
+      <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t.rangoli.fixMarkSub}</p>
+
+      <select
+        value={teamId}
+        onChange={(e) => pickTeam(e.target.value)}
+        aria-label={t.rangoli.fixTeam}
+        className="min-h-tap mt-3 w-full rounded-field border border-field-line bg-field px-3 text-[14px]"
+      >
+        <option value="">{t.rangoli.fixTeam}</option>
+        {teams.map((tm) => (
+          <option key={tm.team_id} value={tm.team_id}>
+            {tm.team_name}
+          </option>
+        ))}
+      </select>
+
+      {teamId ? (
+        houses.length === 0 ? (
+          <p className="mt-2 text-[12px] text-muted">{t.rangoli.fixNoHouses}</p>
+        ) : (
+          <select
+            value={houseId}
+            onChange={(e) => { setHouseId(e.target.value); setDone(null); setError(null); }}
+            aria-label={t.rangoli.fixHouse}
+            className="min-h-tap mt-2 w-full rounded-field border border-field-line bg-field px-3 text-[14px]"
+          >
+            <option value="">{t.rangoli.fixHouse}</option>
+            {houses.map((h) => (
+              <option key={h.house_id} value={h.house_id}>
+                {h.house_no ? `${h.house_no} \u00b7 ${h.owner_name}` : h.owner_name}
+              </option>
+            ))}
+          </select>
+        )
+      ) : null}
+
+      {houseId ? (
+        <>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              value={mark}
+              onChange={(e) => {
+                const n = e.target.value.replace(/\D/g, "").slice(0, 3);
+                if (n === "" || Number(n) <= outOf) setMark(n);
+              }}
+              inputMode="numeric"
+              placeholder={t.rangoli.fixNewMark}
+              aria-label={t.rangoli.fixNewMark}
+              className="min-h-tap w-[110px] rounded-field border border-field-line bg-field px-3 text-center font-latin text-[20px] font-bold"
+            />
+            <span className="font-latin text-[14px] font-bold text-muted">/ {outOf}</span>
+          </div>
+
+          <textarea
+            value={why}
+            onChange={(e) => setWhy(e.target.value)}
+            rows={2}
+            placeholder={t.rangoli.fixWhy}
+            aria-label={t.rangoli.fixWhy}
+            className="mt-2 w-full rounded-field border border-field-line bg-field px-3 py-2 text-[13.5px]"
+          />
+        </>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="mt-2 text-[12px] font-semibold text-maroon">{error}</p>
+      ) : null}
+      {done ? (
+        <p className="mt-2 text-[12px] font-semibold text-green">{done}</p>
+      ) : null}
+
+      <div className="mt-3 flex gap-2">
+        <GhostButton
+          onClick={() => { setOpen(false); setTeamId(""); setHouseId(""); setMark(""); setWhy(""); setError(null); setDone(null); }}
+          className="flex-1"
+        >
+          {t.admin.cancel}
+        </GhostButton>
+        <div className="flex-1">
+          <PrimaryButton
+            busy={busy}
+            disabled={busy || !houseId || mark === "" || !why.trim()}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              setDone(null);
+              const r = await fixMark(houseId, teamId, Number(mark), why);
+              setBusy(false);
+              if ("error" in r) { setError(r.error); return; }
+              setDone(fill(t.rangoli.fixDone, { house: r.house, team: r.team, was: r.was, now: r.now }));
+              setHouseId("");
+              setMark("");
+              setWhy("");
+              router.refresh();
+            }}
+          >
+            {t.rangoli.fixDo}
+          </PrimaryButton>
+        </div>
+      </div>
+    </UiCard>
   );
 }
