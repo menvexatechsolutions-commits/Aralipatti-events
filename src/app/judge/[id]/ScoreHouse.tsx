@@ -74,6 +74,8 @@ export function ScoreHouse({
   const [fixError, setFixError] = useState<string | null>(null);
   /** Asking before recording that a house put out no kolam at all. */
   const [askNoKolam, setAskNoKolam] = useState(false);
+  /** A nought was typed into the mark box. It did not land; say why. */
+  const [zero, setZero] = useState(false);
 
   async function save() {
     if (mark === null) return;
@@ -238,6 +240,15 @@ export function ScoreHouse({
                   // after an 8 on a ten-point scale simply does not
                   // land, rather than silently becoming 10.
                   const next = e.target.value.replace(/\D/g, "").slice(0, 3);
+                  if (next !== "" && Number(next) === 0) {
+                    // A bare nought. The judges do not give one for a
+                    // poor kolam, so it is either a slip of the thumb
+                    // or somebody meaning "no kolam" - and since a mark
+                    // is final once saved, it must not land. (D110)
+                    setZero(true);
+                    return;
+                  }
+                  setZero(false);
                   if (next === "" || Number(next) <= outOf) setText(next);
                 }}
                 inputMode="numeric"
@@ -249,6 +260,12 @@ export function ScoreHouse({
               <span className="font-latin text-[19px] font-bold text-muted">/ {outOf}</span>
             </div>
           )}
+
+          {zero && !readOnly ? (
+            <p className="mt-3 text-center text-[12.5px] font-semibold leading-snug text-[#8E2420]">
+              {t.judge.noZero}
+            </p>
+          ) : null}
         </Card>
 
         {error ? (

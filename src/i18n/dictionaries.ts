@@ -446,6 +446,7 @@ export const ta = {
     noKolamAsk: "இந்த வீட்டில் கோலம் இல்லை என்று பதிவிடவா?",
     noKolamWhat: "இந்த வீடு எந்த குழுவின் பட்டியலிலும் மதிப்பெண் காத்திராது. வேறு குழு மதிப்பெண் கொடுத்த பிறகு இதை நிர்வாகியால் மட்டுமே மாற்ற முடியும்.",
     noKolamDo: "ஆம், கோலம் இல்லை",
+    noZero: "சுழி ஒரு மதிப்பெண் அல்ல. கோலமே இல்லை என்றால் கீழே உள்ள பொத்தானை அழுத்துங்கள்.",
   },
   rangoli: {
     title: "கோலப் போட்டி",
@@ -1216,6 +1217,7 @@ export const en: Dict = {
     noKolamAsk: "Record that this house put out no kolam?",
     noKolamWhat: "No judge team will see it in their pending list again. Once another team has marked a house, only the admin can change this.",
     noKolamDo: "Yes, no kolam here",
+    noZero: "Nought is not a mark. If there is no kolam at all, use the button below.",
   },
    rangoli: {
     title: "Rangoli",

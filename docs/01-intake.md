@@ -214,3 +214,44 @@ Under 15 = 10–15, adult games from 16, plus *open to all* with no age limit at
 | Q8 | Knockout or league per team game | Admin, once team numbers are known |
 | Q9a | Number of prize places for rangoli and lucky circle | Admin, per competition setting |
 | Q18 | Who prints the poster carrying the QR code, and by when | To be decided |
+
+### D110 — the lowest mark is one, not nought
+
+Yogesh, 29 December 2026: *"we never put 0 for any bad kolam."*
+
+A poor kolam gets a low mark — a three, a four — and the house stays in
+the competition. Nought was never used for it. So a nought in the box is
+always a slip of the thumb, and since D108 a mark is final the moment it
+is saved: that slip would stand until the admin undid it with a reason.
+
+A nought also does real harm. The house is published at the bottom of the
+list with 0.00 beside the family's name, and it collects a participation
+gift it never earned, because the gift list is everybody below the prize
+places. A bare doorstep is not that: it is `houses.status =
+'did_not_enter'` (D22), which keeps the house off the public list
+altogether and off the other teams' walking list.
+
+So nought now means nothing at all, and it is refused in four places: the
+mark box (which says why, and points at the No kolam button), the server
+action, the `rangoli_mark_range` constraint, and the admin's correction.
+No mark of nought existed in the database, and no test wrote one, so the
+constraint tightened without touching a row.
+
+### D111 — the admin's correction has to work after the teams finish
+
+Found by the D110 test, not by reading the code.
+
+D108 gave the admin `rangoli_fix_mark`: the one way to put a wrong mark
+right, with a reason, written to the audit log. But the row it updates
+was still guarded by `rangoli_scores_locked`, which refuses any change
+once that team has pressed Finish — and the admin does not see anyone's
+marks until every team has finished, because that is the point of the
+sealed marking. The one moment the correction worked was the one moment
+there was nothing to look at. On the morning, every correction would have
+failed with a raw database message naming a team by its uuid.
+
+The lock stands. It stands aside for one caller: the correction function,
+which sets a transaction-local flag that nothing else sets, and only for
+an admin. A judge who sets the flag themselves still gets nowhere —
+row-level security refuses the update long before the trigger is reached.
+Proved both ways in `028_no_zero_mark_test.sql`.

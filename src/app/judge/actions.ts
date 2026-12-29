@@ -128,8 +128,17 @@ export async function saveMark(houseId: string, mark: number | null): Promise<{ 
     .maybeSingle();
   const outOf = Number(comp?.mark_out_of ?? 100);
 
-  if (!Number.isInteger(mark) || mark < 0 || mark > outOf) {
-    return { error: `A mark is 0 to ${outOf}.` };
+  // One, not nought. A poor kolam gets a low mark and stays in the
+  // competition; a bare doorstep is "no kolam", which keeps the house
+  // off the public list and off the other teams' walking list. A
+  // nought would do neither, so it is refused here and in the
+  // database, and the judge is pointed at the right button. (D110)
+  if (mark === 0) {
+    return { error: "Nought is not a mark. If the house put out no kolam at all, use the No kolam button." };
+  }
+
+  if (!Number.isInteger(mark) || mark < 1 || mark > outOf) {
+    return { error: `A mark is 1 to ${outOf}.` };
   }
 
   // One row per team per house, so arriving twice at the same house

@@ -56,6 +56,9 @@ from the terminal**, not just written:
 | `20261228001200_mark_scale.sql` | applied - D106: marks out of 10, 50 or 100, settled once marking starts |
 | `20261229000100_mark_is_final.sql` | applied - D108: a judge cannot change a mark they gave; the admin can, with a reason, and it is written down |
 | `20261229000200_owner_name_ta.sql` | applied - D109: a house name in both scripts, and one search that looks at both |
+| `20261229000300_no_zero_mark.sql` | applied - D110: one is the lowest mark; nought is refused in the box, the action, the constraint and the correction |
+| `20261229000400_admin_can_still_fix.sql` | applied - D111: the admin's correction gets past the submitted-team lock; nobody else does |
+| `028_no_zero_mark_test.sql` | passing - nought is refused everywhere, a poor kolam still places and still gets its gift, a bare doorstep does neither, and the admin's correction works after the teams finish (D110, D111) |
 | `013_shared_house_list_test.sql` | passing — a house one team adds appears on the other team's list, unmarked, while the marks stay apart (D29, D2) |
 | `009_registration_test.sql` | **22 PASS, 0 FAIL** |
 | `010_standin_test.sql` | **16 PASS, 0 FAIL** |
